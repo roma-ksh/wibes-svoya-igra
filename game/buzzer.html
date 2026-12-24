@@ -349,7 +349,7 @@
           }
           return;
         }
-        const json = JSON.stringify(b);
+        const json = JSON.stringify([b, state.question && state.question.category, state.question && state.question.value]);
         if (json === lastBoardJson) return;
         lastBoardJson = json;
 

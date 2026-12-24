@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050606">
+  <title>Своя игра · Wibes QA Regress 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-teal"></div>
+    <div class="orb orb-green"></div>
+    <div class="orb orb-yellow"></div>
+    <div class="orb orb-red"></div>
+  </div>
+
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark">✳</span>
+      <span class="brand-name">wibes</span>
+      <span class="brand-sub">qa regress · своя игра 2026</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-ghost" id="linksBtn" href="/links.html" target="_blank" rel="noopener" hidden>Ссылки игрокам</a>
+      <button class="btn btn-ghost" id="breakBtn" type="button">Перерыв</button>
+      <button class="btn btn-ghost" id="adminBtn" type="button">Админка</button>
+      <button class="btn btn-ghost" id="resetBtn" type="button">Сбросить игру</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="scoreboard" id="scoreboard" aria-label="Счёт игроков"></section>
+
+    <section class="round-bar" aria-label="Текущий раунд">
+      <div class="round-info">
+        <span class="round-kicker" id="roundLabel">Раунд 1 / 2</span>
+        <h1 id="roundName">Раунд 1</h1>
+        <p id="roundSubtitle"></p>
+      </div>
+      <div class="round-progress">
+        <span id="roundProgress">0 / 25</span>
+        <div class="round-progress-track"><i id="roundProgressBar"></i></div>
+      </div>
+    </section>
+
+    <section class="board-wrap">
+      <div class="board" id="board" aria-label="Игровое поле"></div>
+    </section>
+
+    <p class="hint">Нажми на стоимость вопроса · <span>1–7</span> — кто первый поднял руку · <span>Enter</span> — показать ответ · <span>Esc</span> — закрыть</p>
+  </main>
+
+  <!-- Модалка вопроса -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalQuestion">
+      <div class="modal-top">
+        <div class="modal-meta">
+          <span class="modal-cat" id="modalCat"></span>
+          <span class="modal-value" id="modalValue"></span>
+        </div>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <h2 class="modal-question" id="modalQuestion"></h2>
+
+      <div class="buzz" id="buzzPanel">
+        <div class="buzz-head">
+          <span class="block-label">Кто первый поднял руку?</span>
+          <span class="buzz-hint">клавиши 1–7 или кнопки</span>
+        </div>
+        <div class="buzz-teams" id="buzzTeams"></div>
+        <div class="buzz-result" id="buzzResult" hidden></div>
+        <div class="buzz-note" id="buzzNote">Ведущий жмёт кнопку того, кто первым поднял руку. Клавиши 1–7 работают так же.</div>
+      </div>
+
+      <button class="btn btn-reveal" id="revealBtn" type="button">Показать ответ</button>
+
+      <div class="modal-answer" id="modalAnswer" hidden>
+        <div class="answer-main" id="answerMain"></div>
+        <div class="verdict" id="verdict" hidden></div>
+        <div class="answer-block answer-fact">
+          <span class="block-label">Факт</span>
+          <p id="answerFact"></p>
+        </div>
+        <div class="answer-block answer-meme">
+          <span class="block-label">Мем</span>
+          <p id="answerMeme"></p>
+        </div>
+        <div class="award">
+          <span class="block-label">Или начислить вручную <b id="awardValue"></b>:</span>
+          <div class="award-teams" id="awardTeams"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран перерыва / конца раунда -->
+  <div class="break-screen" id="breakScreen" hidden>
+    <div class="break-card">
+      <span class="break-kicker" id="breakKicker">Раунд завершён</span>
+      <h2 id="breakTitle">Перерыв</h2>
+      <p id="breakText">Темы закончились — можно сходить в уборную, налить кофе. Когда все готовы — жми кнопку.</p>
+      <div class="break-standings" id="breakStandings"></div>
+      <button class="btn btn-primary btn-lg" id="nextRoundBtn" type="button">Следующий раунд →</button>
+    </div>
+  </div>
+
+  <!-- Админка -->
+  <div class="admin" id="adminModal" aria-hidden="true">
+    <div class="admin-backdrop" data-admin-close="1"></div>
+    <div class="admin-card" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+      <div class="admin-head">
+        <div>
+          <span class="round-kicker">Админка</span>
+          <h2 id="adminTitle">Вопросы и раунды</h2>
+        </div>
+        <button class="modal-close" id="adminClose" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <div class="admin-tabs">
+        <button class="admin-tab-btn active" data-tab="rounds" type="button">Раунды и вопросы</button>
+        <button class="admin-tab-btn" data-tab="players" type="button">Игроки</button>
+        <button class="admin-tab-btn" data-tab="import" type="button">Импорт / экспорт</button>
+      </div>
+      <div class="admin-body">
+        <div class="admin-tab" id="tab-rounds">
+          <div class="admin-layout">
+            <aside class="admin-rounds" id="adminRounds"></aside>
+            <section class="admin-editor" id="adminEditor"></section>
+          </div>
+        </div>
+        <div class="admin-tab" id="tab-players" hidden>
+          <p class="admin-note">Список игроков для счёта. Имена можно менять — очки сохранятся.</p>
+          <div class="admin-players" id="adminPlayers"></div>
+        </div>
+        <div class="admin-tab" id="tab-import" hidden>
+          <p class="admin-note">Вопросы хранятся в браузере (localStorage). Экспорт сохранит все раунды в JSON — можно перенести на другой ноутбук или сделать бэкап.</p>
+          <div class="admin-import-actions">
+            <button class="btn btn-primary" id="exportBtn" type="button">Скачать JSON</button>
+            <label class="btn btn-ghost file-btn">Загрузить JSON<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+            <button class="btn btn-ghost danger" id="resetContentBtn" type="button">Сбросить вопросы к стандартным</button>
+          </div>
+          <div class="admin-msg" id="adminMsg" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

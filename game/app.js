@@ -415,7 +415,7 @@
     buzzResult.hidden = false;
     buzzResult.textContent = `Первым отвечает: ${state.teams[index].name}${remote ? ' · нажали на телефоне' : ''}`;
     playBeep();
-    if (!modalAnswer.hidden) renderVerdict();
+    renderVerdict();
     if (!remote && isHttp && buzzRound) {
       fetch('/api/buzz', {
         method: 'POST',
@@ -453,22 +453,13 @@
 
   function renderVerdict() {
     if (!verdict) return;
-    if (modalAnswer.hidden || !currentQuestion) {
+    if (!currentQuestion || buzzIndex === null) {
       verdict.hidden = true;
       verdict.innerHTML = '';
       return;
     }
     verdict.hidden = false;
     const value = currentQuestion.value;
-    if (buzzIndex === null) {
-      verdict.innerHTML = `
-        <div class="verdict-title">Никто не выбран в блоке «Кто первый поднял руку?»</div>
-        <div class="verdict-actions">
-          <span class="verdict-hint">Выбери игрока сверху — или начисли вручную ниже.</span>
-          <button type="button" class="btn btn-ghost" data-verdict="close">Закрыть без очков</button>
-        </div>`;
-      return;
-    }
     const team = state.teams[buzzIndex];
     verdict.innerHTML = `
       <div class="verdict-title">${escapeHtml(team.name)} отвечает — <span>верно или нет?</span></div>

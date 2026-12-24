@@ -16,9 +16,10 @@
         #050606;
       color: #f4f6f4;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 14px 12px 150px;
+      padding: 14px 12px 30px;
       -webkit-tap-highlight-color: transparent;
     }
+    body.modal-open { overflow: hidden; }
     .wrap { max-width: 760px; margin: 0 auto; }
 
     .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -64,26 +65,6 @@
     .round-progress span { display: block; font-family: "Space Grotesk", sans-serif; font-size: 12px; color: #cbd4cf; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
     .round-track { height: 4px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
     .round-track i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #7fe0a3, #bde5c5); transition: width .35s; }
-
-    /* Текущий вопрос / ответ */
-    .question-card {
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,.1);
-      background: rgba(14,18,17,.84);
-      padding: 12px 14px;
-      margin-bottom: 10px;
-    }
-    .question-card.idle { border-style: dashed; background: rgba(14,18,17,.45); }
-    .question-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #bde5c5; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
-    .question-value { font-family: "Space Grotesk", sans-serif; font-size: 15px; color: #f4f6f4; }
-    .question-text { font-family: "Space Grotesk", "Inter", sans-serif; font-size: clamp(16px, 4.2vw, 20px); line-height: 1.22; letter-spacing: -.015em; font-weight: 500; }
-    .question-empty { color: #69736d; font-size: 12px; }
-    .answer-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.09); display: grid; gap: 7px; }
-    .answer-box[hidden] { display: none; }
-    .answer-main { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 19px; font-weight: 600; color: #bde5c5; line-height: 1.2; }
-    .answer-note { font-size: 12px; color: #b6c1bb; line-height: 1.45; }
-    .answer-note b { color: #8d9892; font-weight: 600; text-transform: uppercase; font-size: 8px; letter-spacing: .12em; display: block; margin-bottom: 2px; }
-    .answer-meme { border-radius: 9px; border: 1px solid rgba(255,204,0,.2); background: rgba(255,204,0,.05); padding: 7px 9px; color: #e9e2c4; }
 
     /* Доска */
     .board-card {
@@ -131,37 +112,104 @@
       border-color: #bde5c5;
       box-shadow: 0 0 0 2px rgba(189,229,197,.25);
     }
+    .question-empty { color: #69736d; font-size: 12px; padding: 10px 6px; }
 
-    /* Нижняя панель */
-    .bottom-bar {
+    /* Модалка вопроса у игрока — как у ведущего, но без подсказок и с кнопкой ОТВЕТ */
+    .q-modal {
       position: fixed;
-      left: 0; right: 0; bottom: 0;
-      z-index: 60;
-      padding: 9px 12px calc(11px + env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, rgba(5,6,6,.2), rgba(5,6,6,.94) 38%, #050606);
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(3, 4, 4, 0.72);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(255,255,255,.08);
     }
-    .bottom-inner { max-width: 760px; margin: 0 auto; }
-    .status { min-height: 18px; margin-bottom: 7px; font-size: 12px; color: #8d9892; text-align: center; line-height: 1.3; }
-    .status.win { color: #bde5c5; font-weight: 700; font-size: 15px; }
-    .status.lose { color: #ff8a9b; }
-    .answer-btn {
-      width: 100%; height: 54px;
-      border-radius: 15px;
+    .q-modal[hidden] { display: none; }
+    .q-card {
+      width: min(560px, 100%);
+      max-height: calc(100svh - 24px);
+      overflow-y: auto;
+      padding: clamp(18px, 4vw, 28px);
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,.16);
+      background:
+        radial-gradient(500px 260px at 100% 0%, rgba(189,229,197,.10), transparent 65%),
+        linear-gradient(155deg, #121816, #0a0d0c);
+      box-shadow: 0 40px 120px rgba(0,0,0,.65);
+    }
+    .q-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .q-kicker {
+      display: inline-flex; align-items: center;
+      padding: 6px 10px; border-radius: 999px;
+      border: 1px solid rgba(189,229,197,.25);
+      background: rgba(189,229,197,.06);
+      color: #bde5c5;
+      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      font-weight: 600;
+    }
+    .q-value { font-family: "Space Grotesk", sans-serif; font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+    .q-text {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: clamp(21px, 5.2vw, 30px);
+      line-height: 1.14;
+      letter-spacing: -.035em;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .q-status {
+      min-height: 20px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #8d9892;
+      text-align: center;
+      line-height: 1.35;
+    }
+    .q-status.win { color: #bde5c5; font-weight: 700; font-size: 16px; }
+    .q-status.lose { color: #ff8a9b; }
+    .q-answer-btn {
+      width: 100%;
+      height: 62px;
+      border-radius: 16px;
       border: 1px solid rgba(189,229,197,.5);
       background: linear-gradient(145deg, #bde5c5, #6fc58a);
       color: #07110a;
       font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: 21px; font-weight: 700; letter-spacing: .03em;
+      font-size: 23px; font-weight: 700; letter-spacing: .03em;
       cursor: pointer;
       box-shadow: 0 12px 34px rgba(52,199,89,.22), inset 0 -6px 18px rgba(0,0,0,.16);
       transition: transform .08s, opacity .2s, filter .2s;
       user-select: none; touch-action: manipulation;
     }
-    .answer-btn:active:not(:disabled) { transform: scale(.985); }
-    .answer-btn:disabled { opacity: .32; filter: grayscale(.75); cursor: default; box-shadow: none; }
+    .q-answer-btn:active:not(:disabled) { transform: scale(.985); }
+    .q-answer-btn:disabled { opacity: .32; filter: grayscale(.75); cursor: default; box-shadow: none; }
+
+    .q-answer { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.09); display: grid; gap: 10px; }
+    .q-answer[hidden] { display: none; }
+    .q-answer-main {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: clamp(19px, 4.4vw, 24px);
+      font-weight: 600;
+      color: #bde5c5;
+      line-height: 1.18;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(189,229,197,.25);
+      background: rgba(189,229,197,.06);
+    }
+    .q-answer-block {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.03);
+    }
+    .q-answer-block .lbl { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #8d9892; margin-bottom: 3px; }
+    .q-answer-block p { margin: 0; color: #cbd4cf; font-size: 13px; line-height: 1.45; }
+    .q-answer-block.meme { border-color: rgba(255,204,0,.22); background: rgba(255,204,0,.045); }
+    .q-answer-block.meme .lbl { color: #ffcc00; }
+    .q-answer-block.meme p { color: #e9e2c4; }
   </style>
 </head>
 <body>
@@ -185,19 +233,6 @@
       </div>
     </div>
 
-    <div class="question-card idle" id="questionCard">
-      <div class="question-kicker">
-        <span id="questionCategory">Вопрос</span>
-        <span class="question-value" id="questionValue"></span>
-      </div>
-      <div id="questionBody"><div class="question-empty">Ждём вопрос от ведущего…</div></div>
-      <div class="answer-box" id="answerBox" hidden>
-        <div class="answer-main" id="answerMain"></div>
-        <div class="answer-note" id="answerFact"></div>
-        <div class="answer-note answer-meme" id="answerMeme"></div>
-      </div>
-    </div>
-
     <div class="board-card">
       <div class="board-scroll">
         <div class="board" id="board"><div class="question-empty">Доска загрузится, когда ведущий откроет игру…</div></div>
@@ -205,10 +240,21 @@
     </div>
   </div>
 
-  <div class="bottom-bar">
-    <div class="bottom-inner">
-      <div class="status" id="status">Загрузка…</div>
-      <button class="answer-btn" id="buzzBtn" type="button" disabled>ОТВЕТ</button>
+  <!-- Модалка вопроса у игрока -->
+  <div class="q-modal" id="qModal" hidden>
+    <div class="q-card">
+      <div class="q-top">
+        <span class="q-kicker" id="qKicker"></span>
+        <span class="q-value" id="qValue"></span>
+      </div>
+      <div class="q-text" id="qText"></div>
+      <div class="q-status" id="qStatus"></div>
+      <button class="q-answer-btn" id="qAnswerBtn" type="button" disabled>ОТВЕТ</button>
+      <div class="q-answer" id="qAnswerBox" hidden>
+        <div class="q-answer-main" id="qAnswerMain"></div>
+        <div class="q-answer-block" id="qFactBlock"><span class="lbl">Факт</span><p id="qFact"></p></div>
+        <div class="q-answer-block meme" id="qMemeBlock"><span class="lbl">Мем</span><p id="qMeme"></p></div>
+      </div>
     </div>
   </div>
 
@@ -226,14 +272,16 @@
       }
 
       const $ = (id) => document.getElementById(id);
-      const mePill = $('mePill'), meName = $('meName'), meScore = $('meScore');
+      const meName = $('meName'), meScore = $('meScore');
       const scoreboard = $('scoreboard');
       const roundLabel = $('roundLabel'), roundName = $('roundName'), roundSub = $('roundSub');
       const roundProgress = $('roundProgress'), roundProgressBar = $('roundProgressBar');
-      const questionCard = $('questionCard'), qCategory = $('questionCategory'), qValue = $('questionValue'), qBody = $('questionBody');
-      const answerBox = $('answerBox'), answerMain = $('answerMain'), answerFact = $('answerFact'), answerMeme = $('answerMeme');
       const boardEl = $('board');
-      const statusEl = $('status'), buzzBtn = $('buzzBtn');
+      const qModal = $('qModal'), qKicker = $('qKicker'), qValue = $('qValue'), qText = $('qText');
+      const qStatus = $('qStatus'), qAnswerBtn = $('qAnswerBtn');
+      const qAnswerBox = $('qAnswerBox'), qAnswerMain = $('qAnswerMain');
+      const qFactBlock = $('qFactBlock'), qFact = $('qFact');
+      const qMemeBlock = $('qMemeBlock'), qMeme = $('qMeme');
 
       let me = null;
       let state = { round: null, label: null, question: null, answer: null, revealed: false, winner: null, winner_name: null, blocked: [], scores: {}, board: null, players: [] };
@@ -310,77 +358,69 @@
         roundProgressBar.style.width = total ? `${(opened / total) * 100}%` : '0%';
       };
 
-      const render = () => {
-        if (!me) return;
+      const renderModal = () => {
         const active = Boolean(state.round);
+        const q = state.question;
+        if (!(active && q && q.text)) {
+          qModal.hidden = true;
+          document.body.classList.remove('modal-open');
+          return;
+        }
+        qModal.hidden = false;
+        document.body.classList.add('modal-open');
+
         const winner = state.winner;
         const blocked = Array.isArray(state.blocked) && state.blocked.includes(me.id);
         const revealed = Boolean(state.revealed);
-        const score = Number(state.scores && state.scores[me.id]) || 0;
+        const roundTitle = (state.board && state.board.roundName) || 'Раунд';
+        qKicker.textContent = `${roundTitle} · ${q.category || 'Вопрос'}`;
+        qValue.textContent = q.value != null ? String(q.value) : '';
+        qText.textContent = q.text;
 
+        if (revealed && state.answer) {
+          qAnswerBox.hidden = false;
+          qAnswerMain.textContent = state.answer.text || '—';
+          qFactBlock.hidden = !state.answer.fact;
+          qFact.textContent = state.answer.fact || '';
+          qMemeBlock.hidden = !state.answer.meme;
+          qMeme.textContent = state.answer.meme || '';
+        } else {
+          qAnswerBox.hidden = true;
+        }
+
+        if (blocked) {
+          qStatus.textContent = 'Ты уже ответил неверно — ждём следующего';
+          qStatus.className = 'q-status lose';
+        } else if (winner === me.id) {
+          qStatus.textContent = '🎤 Ты первый! Отвечай ведущему';
+          qStatus.className = 'q-status win';
+        } else if (winner) {
+          qStatus.textContent = `Первым нажал ${state.winner_name || 'другой игрок'}`;
+          qStatus.className = 'q-status lose';
+        } else if (revealed) {
+          qStatus.textContent = 'Ответ открыт';
+          qStatus.className = 'q-status';
+        } else {
+          qStatus.textContent = 'ЖМИ, когда готов отвечать!';
+          qStatus.className = 'q-status';
+        }
+
+        qAnswerBtn.disabled = Boolean(winner) || buzzing || blocked || revealed;
+        if (blocked) qAnswerBtn.textContent = 'МИМО';
+        else if (winner === me.id) qAnswerBtn.textContent = 'ТЫ ОТВЕЧАЕШЬ';
+        else if (winner) qAnswerBtn.textContent = 'ЗАНЯТО';
+        else if (revealed) qAnswerBtn.textContent = 'ОТВЕТ ОТКРЫТ';
+        else qAnswerBtn.textContent = 'ОТВЕТ';
+      };
+
+      const render = () => {
+        if (!me) return;
+        const score = Number(state.scores && state.scores[me.id]) || 0;
         meName.textContent = me.name;
         meScore.textContent = String(score);
         renderScores();
-
-        const q = state.question;
-        if (active && q && q.text) {
-          questionCard.classList.remove('idle');
-          qCategory.textContent = q.category || 'Вопрос';
-          qValue.textContent = q.value != null ? String(q.value) : '';
-          qBody.innerHTML = `<div class="question-text">${esc(q.text)}</div>`;
-        } else {
-          questionCard.classList.add('idle');
-          qCategory.textContent = 'Вопрос';
-          qValue.textContent = '';
-          qBody.innerHTML = '<div class="question-empty">Ждём вопрос от ведущего…</div>';
-        }
-
-        if (active && revealed && state.answer) {
-          answerBox.hidden = false;
-          answerMain.textContent = state.answer.text || '—';
-          answerFact.innerHTML = state.answer.fact ? `<b>Факт</b>${esc(state.answer.fact)}` : '';
-          answerFact.hidden = !state.answer.fact;
-          answerMeme.innerHTML = state.answer.meme ? `<b>Мем</b>${esc(state.answer.meme)}` : '';
-          answerMeme.hidden = !state.answer.meme;
-        } else {
-          answerBox.hidden = true;
-        }
-
         renderBoard();
-        if (!state.board) {
-          roundLabel.textContent = 'Раунд';
-          roundName.textContent = 'Своя игра';
-        }
-
-        if (!active) {
-          statusEl.textContent = 'Ждём вопрос от ведущего…';
-          statusEl.className = 'status';
-        } else if (blocked) {
-          statusEl.textContent = 'Ты уже ответил неверно — ждём следующего';
-          statusEl.className = 'status lose';
-        } else if (winner) {
-          if (winner === me.id) {
-            statusEl.textContent = '🎤 Ты первый! Отвечай ведущему';
-            statusEl.className = 'status win';
-          } else {
-            statusEl.textContent = `Первым нажал ${state.winner_name || 'другой игрок'}`;
-            statusEl.className = 'status lose';
-          }
-        } else if (revealed) {
-          statusEl.textContent = 'Ответ открыт';
-          statusEl.className = 'status';
-        } else {
-          statusEl.textContent = 'ЖМИ, когда готов отвечать!';
-          statusEl.className = 'status';
-        }
-
-        buzzBtn.disabled = !active || Boolean(winner) || buzzing || blocked || revealed;
-        if (!active) buzzBtn.textContent = 'ЖДЁМ ВОПРОС…';
-        else if (blocked) buzzBtn.textContent = 'МИМО';
-        else if (winner === me.id) buzzBtn.textContent = 'ТЫ ОТВЕЧАЕШЬ';
-        else if (winner) buzzBtn.textContent = 'ЗАНЯТО';
-        else if (revealed) buzzBtn.textContent = 'ОТВЕТ ОТКРЫТ';
-        else buzzBtn.textContent = 'ОТВЕТ';
+        renderModal();
       };
 
       const poll = () => {
@@ -412,7 +452,6 @@
           }
           me = await r.json();
         } catch (e) {
-          statusEl.textContent = 'Сервер недоступен. Попробуй обновить страницу.';
           return;
         }
         render();
@@ -420,11 +459,11 @@
         setInterval(poll, 300);
       };
 
-      buzzBtn.addEventListener('pointerdown', async (e) => {
+      qAnswerBtn.addEventListener('pointerdown', async (e) => {
         e.preventDefault();
-        if (buzzBtn.disabled || !me) return;
+        if (qAnswerBtn.disabled || !me || !state.round) return;
         buzzing = true;
-        render();
+        renderModal();
         try {
           const r = await fetch('/api/buzz', {
             method: 'POST',

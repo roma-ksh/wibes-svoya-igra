@@ -28,6 +28,7 @@ from pathlib import Path
 
 GAME_DIR = Path(__file__).resolve().parent
 LOCK = threading.Lock()
+ADMIN_KEY = os.environ.get('ADMIN_KEY', '').strip()
 
 PARTICIPANTS = [
     {"id": "lesha", "name": "Лёша"},
@@ -89,6 +90,16 @@ class Handler(SimpleHTTPRequestHandler):
         with LOCK:
             return dict(STATE)
 
+    def _is_admin(self):
+        if not ADMIN_KEY:
+            return True
+        key = (self.headers.get("X-Admin-Key") or "").strip()
+        if not key:
+            # на случай ручного открытия в браузере
+            from urllib.parse import urlparse, parse_qs
+            key = (parse_qs(urlparse(self.path).query).get("key") or [""])[0].strip()
+        return key == ADMIN_KEY
+
     def _origin(self):
         proto = self.headers.get("X-Forwarded-Proto") or "http"
         host = self.headers.get("Host") or "localhost"
@@ -101,6 +112,12 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/api/state":
             self._json(self._state())
+            return
+        if path == "/api/admin/check":
+            if self._is_admin():
+                self._json({"ok": True})
+            else:
+                self._json({"ok": False, "error": "admin key required"}, status=401)
             return
         if path == "/api/participants":
             origin = self._origin()
@@ -131,6 +148,11 @@ class Handler(SimpleHTTPRequestHandler):
             data = {}
 
         path = self.path.split("?")[0]
+        host_paths = {"/api/round", "/api/reveal", "/api/scores", "/api/board", "/api/block", "/api/reopen"}
+        if path in host_paths and not self._is_admin():
+            self._json({"error": "admin key required"}, status=403)
+            return
+
         if path == "/api/round":
             new_round = data.get("round")
             label = data.get("label")
@@ -261,6 +283,10 @@ def main() -> int:
     for p in PARTICIPANTS:
         print(f"    {p['name']:<7} {base}/b/{p['id']}")
     print(f"  Локально:        http://localhost:{args.port}/")
+    if ADMIN_KEY:
+        print("  Защита админки:  включена (код из ADMIN_KEY)")
+    else:
+        print("  Защита админки:  выключена (задай ADMIN_KEY в env, чтобы включить)")
     print("  Ctrl+C — остановить")
     print("=" * 60)
     try:

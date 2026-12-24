@@ -12,6 +12,8 @@
 
   const clone = (obj) => JSON.parse(JSON.stringify(obj));
   const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+  let adminKey = '';
+  try { adminKey = localStorage.getItem('wibes-admin-key') || ''; } catch (e) {}
 
   /* ---------- Нормализация контента ---------- */
   function normalizeQuestions(qs) {
@@ -166,15 +168,58 @@
     saveContentNow();
   }
 
+  function adminHeaders(extra) {
+    return {
+      'Content-Type': 'application/json',
+      ...(adminKey ? { 'X-Admin-Key': adminKey } : {}),
+      ...(extra || {}),
+    };
+  }
+
+  function hostPost(path, body) {
+    if (!isHttp) return Promise.resolve();
+    return fetch(path, {
+      method: 'POST',
+      headers: adminHeaders(),
+      body: JSON.stringify(body),
+    }).catch(() => {});
+  }
+
+  async function checkAdminKey() {
+    if (!isHttp) return true;
+    try {
+      const r = await fetch('/api/admin/check', { headers: adminHeaderOnly() });
+      if (r.status === 404) return true; // старый сервер без защиты
+      return r.ok;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function adminHeaderOnly() {
+    return adminKey ? { 'X-Admin-Key': adminKey } : {};
+  }
+
+  async function ensureAdminKey() {
+    if (!isHttp) return;
+    if (await checkAdminKey()) return;
+    while (true) {
+      const entered = (prompt('Введите код ведущего (ADMIN_KEY):') || '').trim();
+      if (!entered) return;
+      adminKey = entered;
+      if (await checkAdminKey()) {
+        try { localStorage.setItem('wibes-admin-key', adminKey); } catch (e) {}
+        return;
+      }
+      alert('Неверный код ведущего');
+    }
+  }
+
   function syncScores() {
     if (!isHttp) return;
     const scores = {};
     state.teams.forEach((t) => { scores[t.id] = t.score; });
-    fetch('/api/scores', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scores }),
-    }).catch(() => {});
+    hostPost('/api/scores', { scores });
   }
 
   function buildBoardPayload() {
@@ -203,11 +248,7 @@
 
   function syncBoard() {
     if (!isHttp) return;
-    fetch('/api/board', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ board: buildBoardPayload() }),
-    }).catch(() => {});
+    hostPost('/api/board', { board: buildBoardPayload() });
   }
 
   /* ---------- Ключи и текущий раунд ---------- */
@@ -430,11 +471,7 @@
     playBeep();
     renderVerdict();
     if (!remote && isHttp && buzzRound) {
-      fetch('/api/buzz', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: state.teams[index].id, round: buzzRound }),
-      }).catch(() => {});
+      hostPost('/api/buzz', { user: state.teams[index].id, round: buzzRound });
     }
   }
 
@@ -513,15 +550,11 @@
     }
     buzzRound = `${round.id}:${cat.id}:${value}:${Date.now()}`;
     if (isHttp) {
-      fetch('/api/round', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          round: buzzRound,
-          label: `${cat.title} · ${value}`,
-          question: { text: item.q, category: cat.title, value },
-        }),
-      }).catch(() => {});
+      hostPost('/api/round', {
+        round: buzzRound,
+        label: `${cat.title} · ${value}`,
+        question: { text: item.q, category: cat.title, value },
+      });
       syncScores();
       startBuzzSync(buzzRound);
     }
@@ -556,15 +589,11 @@
     renderVerdict();
     if (isHttp && buzzRound && currentQuestion) {
       const it = currentQuestion.item;
-      fetch('/api/reveal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          round: buzzRound,
-          revealed: true,
-          answer: { text: it.a || '', fact: it.fact || '', meme: it.meme || '' },
-        }),
-      }).catch(() => {});
+      hostPost('/api/reveal', {
+        round: buzzRound,
+        revealed: true,
+        answer: { text: it.a || '', fact: it.fact || '', meme: it.meme || '' },
+      });
     }
   }
 
@@ -572,11 +601,7 @@
     if (!modal.classList.contains('open')) return;
     stopBuzzSync();
     if (isHttp && buzzRound) {
-      fetch('/api/round', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ round: null }),
-      }).catch(() => {});
+      hostPost('/api/round', { round: null });
     }
     buzzRound = null;
     modal.classList.remove('open');
@@ -1059,21 +1084,9 @@
       syncScores();
       const penalty = action === 'wrong' ? `−${value}` : 'без штрафа';
       if (isHttp && buzzRound) {
-        fetch('/api/block', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user: team.id, round: buzzRound }),
-        }).catch(() => {});
-        fetch('/api/reopen', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ round: buzzRound }),
-        }).catch(() => {});
-        fetch('/api/reveal', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ round: buzzRound, revealed: false }),
-        }).catch(() => {});
+        hostPost('/api/block', { user: team.id, round: buzzRound });
+        hostPost('/api/reopen', { round: buzzRound });
+        hostPost('/api/reveal', { round: buzzRound, revealed: false });
       }
       resetBuzz();
       modalAnswer.hidden = true;
@@ -1123,6 +1136,8 @@
 
   /* ---------- Старт ---------- */
   if (linksBtn && isHttp) linksBtn.hidden = false;
-  renderAll();
-  if (isRoundComplete(currentRound())) showBreakScreen('roundComplete');
+  ensureAdminKey().then(() => {
+    renderAll();
+    if (isRoundComplete(currentRound())) showBreakScreen('roundComplete');
+  });
 })();

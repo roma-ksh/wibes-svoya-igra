@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050606">
   <title>Своя игра · Wibes QA Regress 2026</title>
   <style>
@@ -11,110 +11,141 @@
     body {
       min-height: 100svh;
       background:
-        radial-gradient(520px 420px at 15% 0%, rgba(0,195,208,.13), transparent 65%),
-        radial-gradient(520px 420px at 92% 18%, rgba(52,199,89,.12), transparent 65%),
-        #050606;
+        radial-gradient(800px 520px at 8% 0%, rgba(0,195,208,.12), transparent 65%),
+        radial-gradient(900px 620px at 95% 18%, rgba(52,199,89,.10), transparent 65%),
+        radial-gradient(700px 500px at 65% 100%, rgba(255,45,85,.08), transparent 65%),
+        linear-gradient(180deg, #050606, #060908 55%, #040505);
       color: #f4f6f4;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 14px 12px 30px;
-      -webkit-tap-highlight-color: transparent;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
     body.modal-open { overflow: hidden; }
-    .wrap { max-width: 760px; margin: 0 auto; }
 
-    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-family: "Space Grotesk", "Inter", sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -.04em; }
-    .brand span:first-child { color: #bde5c5; }
+    .top {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px clamp(16px, 3vw, 36px) 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-family: "Space Grotesk", "Inter", sans-serif; }
+    .brand-mark { color: #bde5c5; font-size: 20px; }
+    .brand-name { font-size: 23px; font-weight: 700; letter-spacing: -0.04em; }
+    .brand-sub { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #8d9892; margin-left: 4px; }
     .me-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 11px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
       border: 1px solid rgba(189,229,197,.32);
       background: rgba(189,229,197,.08);
-      color: #bde5c5; font-size: 12px; font-weight: 600;
+      color: #bde5c5; font-size: 13px; font-weight: 600;
     }
-    .me-pill b { font-family: "Space Grotesk", sans-serif; font-size: 14px; }
+    .me-pill b { font-family: "Space Grotesk", sans-serif; font-size: 15px; }
 
-    /* Общий счёт всех игроков */
+    /* Счёт игроков — как в админке */
     .scoreboard {
+      max-width: 1420px;
+      margin: 12px auto 0;
+      padding: 0 clamp(16px, 3vw, 36px);
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-      gap: 6px;
-      margin: 12px 0 14px;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
     }
     .team {
-      display: flex; align-items: center; gap: 7px;
-      padding: 8px 9px; min-height: 46px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,.09);
-      background: rgba(14,18,17,.78);
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; min-height: 66px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(14,18,17,.82);
+      backdrop-filter: blur(10px);
     }
-    .team.me { border-color: rgba(189,229,197,.55); background: rgba(189,229,197,.09); box-shadow: 0 0 0 1px rgba(189,229,197,.18); }
-    .team-color { width: 3px; align-self: stretch; border-radius: 99px; background: var(--team-color, #bde5c5); }
-    .team-main { min-width: 0; }
-    .team-name { font-size: 11px; color: #cbd4cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .team-score { font-family: "Space Grotesk", sans-serif; font-size: 18px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .team.me { border-color: rgba(189,229,197,.55); background: rgba(189,229,197,.09); box-shadow: 0 0 0 1px rgba(189,229,197,.16); }
+    .team-color { width: 4px; align-self: stretch; border-radius: 99px; background: var(--team-color, #bde5c5); }
+    .team-main { flex: 1; min-width: 0; }
+    .team-name { font-size: 14px; font-weight: 600; color: #f4f6f4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-score { font-family: "Space Grotesk", sans-serif; font-size: 28px; line-height: 1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
     .team.me .team-name { color: #bde5c5; }
     .team.negative .team-score { color: #ff9aa9; }
 
-    /* Раунд */
-    .round-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
-    .round-kicker { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #bde5c5; margin-bottom: 4px; }
-    .round-name { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 24px; line-height: 1; letter-spacing: -.04em; font-weight: 600; }
-    .round-sub { color: #8d9892; font-size: 11px; margin-top: 4px; }
-    .round-progress { min-width: 110px; text-align: right; }
-    .round-progress span { display: block; font-family: "Space Grotesk", sans-serif; font-size: 12px; color: #cbd4cf; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-    .round-track { height: 4px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+    /* Раунд — как в админке */
+    .round-bar {
+      max-width: 1420px;
+      margin: 18px auto 0;
+      padding: 0 clamp(16px, 3vw, 36px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .round-kicker { display: inline-block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #bde5c5; margin-bottom: 6px; }
+    .round-name { font-family: "Space Grotesk", "Inter", sans-serif; font-size: clamp(26px, 3.2vw, 42px); line-height: 1; letter-spacing: -0.04em; font-weight: 600; }
+    .round-sub { margin-top: 6px; color: #8d9892; font-size: 13px; }
+    .round-progress { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; min-width: 150px; }
+    .round-progress span { font-family: "Space Grotesk", sans-serif; font-size: 14px; color: #cbd4cf; font-variant-numeric: tabular-nums; }
+    .round-track { width: 160px; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
     .round-track i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #7fe0a3, #bde5c5); transition: width .35s; }
 
-    /* Доска */
-    .board-card {
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,.09);
-      background: rgba(14,18,17,.65);
-      padding: 10px 8px 8px;
-    }
-    .board-scroll { overflow-x: auto; padding-bottom: 2px; }
+    /* Доска — как в админке */
+    .board-wrap { max-width: 1420px; margin: 18px auto 40px; padding: 0 clamp(12px, 2.4vw, 28px); }
     .board {
       display: grid;
-      grid-template-columns: repeat(var(--cols, 5), minmax(58px, 1fr));
-      gap: 5px;
-      min-width: 100%;
+      grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+      gap: clamp(8px, 1vw, 14px);
     }
-    .b-cat {
-      min-height: 40px;
-      padding: 5px 4px;
-      border-radius: 9px;
-      border: 1px solid rgba(255,255,255,.1);
-      background: rgba(255,255,255,.025);
+    .cat-head {
+      min-height: 76px;
+      padding: 12px 10px;
+      border-radius: 22px 22px 12px 12px;
       display: flex; align-items: center; justify-content: center;
       text-align: center;
       font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: 9.5px; font-weight: 600; line-height: 1.1; color: #d9e1dc;
-      border-bottom: 2px solid var(--cat-color, #bde5c5);
+      font-size: clamp(13px, 1.5vw, 19px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: #f4f6f4;
+      border: 1px solid rgba(255,255,255,.1);
+      background:
+        radial-gradient(220px 120px at 50% 0%, color-mix(in srgb, var(--cat-color, #bde5c5) 25%, transparent), transparent 75%),
+        rgba(14,18,17,.82);
+      position: relative;
+      overflow: hidden;
     }
-    .b-cell {
-      height: 34px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,.08);
-      background: rgba(255,255,255,.03);
-      display: flex; align-items: center; justify-content: center;
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 12px; font-weight: 600;
+    .cat-head::after {
+      content: "";
+      position: absolute;
+      left: 20%; right: 20%; bottom: 0;
+      height: 2px; border-radius: 99px;
+      background: var(--cat-color, #bde5c5);
+      opacity: 0.85;
+    }
+    .cell {
+      min-height: clamp(76px, 8.6vw, 112px);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: linear-gradient(145deg, rgba(22, 28, 26, 0.9), rgba(10, 13, 12, 0.9));
       color: #bde5c5;
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: clamp(22px, 2.8vw, 40px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
     }
-    .b-cell.opened { opacity: .22; color: #8d9892; }
-    .b-cell.empty { opacity: .06; }
-    .b-cell.current {
+    .cell.opened { opacity: 0.18; color: #8d9892; background: rgba(255,255,255,.02); border-color: rgba(255,255,255,.05); }
+    .cell.empty { opacity: 0.08; }
+    .cell.current {
       opacity: 1;
       color: #08110b;
-      background: #bde5c5;
+      background: linear-gradient(145deg, #d3f2d9, #bde5c5);
       border-color: #bde5c5;
-      box-shadow: 0 0 0 2px rgba(189,229,197,.25);
+      box-shadow: 0 0 0 2px rgba(189,229,197,.25), 0 12px 30px rgba(52,199,85,.12);
     }
-    .question-empty { color: #69736d; font-size: 12px; padding: 10px 6px; }
+    .question-empty { color: #69736d; font-size: 13px; }
 
-    /* Модалка вопроса у игрока — как у ведущего, но без подсказок и с кнопкой ОТВЕТ */
+    /* Модалка вопроса — как в админке, но без подсказок и с большой кнопкой ОТВЕТ */
     .q-modal {
       position: fixed;
       inset: 0;
@@ -122,106 +153,111 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
-      background: rgba(3, 4, 4, 0.72);
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
     .q-modal[hidden] { display: none; }
     .q-card {
-      width: min(560px, 100%);
-      max-height: calc(100svh - 24px);
+      position: relative;
+      width: min(900px, 100%);
+      max-height: calc(100svh - 40px);
       overflow-y: auto;
-      padding: clamp(18px, 4vw, 28px);
-      border-radius: 24px;
-      border: 1px solid rgba(255,255,255,.16);
+      padding: clamp(22px, 3.4vw, 38px);
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,.18);
       background:
-        radial-gradient(500px 260px at 100% 0%, rgba(189,229,197,.10), transparent 65%),
+        radial-gradient(600px 300px at 100% 0%, rgba(189, 229, 197, 0.10), transparent 65%),
         linear-gradient(155deg, #121816, #0a0d0c);
-      box-shadow: 0 40px 120px rgba(0,0,0,.65);
+      box-shadow: 0 40px 120px rgba(0, 0, 0, 0.65);
     }
-    .q-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .q-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
     .q-kicker {
       display: inline-flex; align-items: center;
       padding: 6px 10px; border-radius: 999px;
-      border: 1px solid rgba(189,229,197,.25);
-      background: rgba(189,229,197,.06);
+      border: 1px solid rgba(189, 229, 197, 0.25);
+      background: rgba(189, 229, 197, 0.06);
       color: #bde5c5;
-      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
       font-weight: 600;
     }
-    .q-value { font-family: "Space Grotesk", sans-serif; font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+    .q-value { font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
     .q-text {
       font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: clamp(21px, 5.2vw, 30px);
-      line-height: 1.14;
-      letter-spacing: -.035em;
+      font-size: clamp(23px, 3.2vw, 38px);
+      line-height: 1.12;
+      letter-spacing: -0.035em;
       font-weight: 600;
-      margin-bottom: 16px;
+      margin-bottom: 24px;
     }
     .q-status {
-      min-height: 20px;
+      min-height: 22px;
       margin-bottom: 10px;
-      font-size: 13px;
+      font-size: 14px;
       color: #8d9892;
       text-align: center;
       line-height: 1.35;
     }
-    .q-status.win { color: #bde5c5; font-weight: 700; font-size: 16px; }
+    .q-status.win { color: #bde5c5; font-weight: 700; font-size: 18px; }
     .q-status.lose { color: #ff8a9b; }
     .q-answer-btn {
       width: 100%;
-      height: 62px;
+      height: 64px;
       border-radius: 16px;
       border: 1px solid rgba(189,229,197,.5);
       background: linear-gradient(145deg, #bde5c5, #6fc58a);
       color: #07110a;
       font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: 23px; font-weight: 700; letter-spacing: .03em;
+      font-size: 23px; font-weight: 700; letter-spacing: 0.03em;
       cursor: pointer;
       box-shadow: 0 12px 34px rgba(52,199,89,.22), inset 0 -6px 18px rgba(0,0,0,.16);
       transition: transform .08s, opacity .2s, filter .2s;
-      user-select: none; touch-action: manipulation;
+      user-select: none;
     }
     .q-answer-btn:active:not(:disabled) { transform: scale(.985); }
     .q-answer-btn:disabled { opacity: .32; filter: grayscale(.75); cursor: default; box-shadow: none; }
 
-    .q-answer { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.09); display: grid; gap: 10px; }
+    .q-answer { margin-top: 22px; display: grid; gap: 10px; }
     .q-answer[hidden] { display: none; }
     .q-answer-main {
       font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: clamp(19px, 4.4vw, 24px);
+      font-size: clamp(21px, 2.8vw, 32px);
       font-weight: 600;
       color: #bde5c5;
-      line-height: 1.18;
-      padding: 12px 14px;
-      border-radius: 14px;
+      line-height: 1.15;
+      padding: 16px 18px;
+      border-radius: 18px;
       border: 1px solid rgba(189,229,197,.25);
       background: rgba(189,229,197,.06);
     }
     .q-answer-block {
-      padding: 10px 12px;
-      border-radius: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
       border: 1px solid rgba(255,255,255,.1);
       background: rgba(255,255,255,.03);
     }
-    .q-answer-block .lbl { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #8d9892; margin-bottom: 3px; }
-    .q-answer-block p { margin: 0; color: #cbd4cf; font-size: 13px; line-height: 1.45; }
+    .q-answer-block .lbl { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #8d9892; margin-bottom: 5px; }
+    .q-answer-block p { margin: 0; color: #cbd4cf; font-size: 14px; line-height: 1.5; }
     .q-answer-block.meme { border-color: rgba(255,204,0,.22); background: rgba(255,204,0,.045); }
     .q-answer-block.meme .lbl { color: #ffcc00; }
     .q-answer-block.meme p { color: #e9e2c4; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top-row">
-      <div class="brand"><span>✳</span><span>wibes</span></div>
-      <div class="me-pill" id="mePill">Ты: <b id="meName">…</b> · <b id="meScore">0</b></div>
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark">✳</span>
+      <span class="brand-name">wibes</span>
+      <span class="brand-sub">qa regress · своя игра 2026</span>
     </div>
+    <div class="me-pill">Ты: <b id="meName">…</b> · <b id="meScore">0</b></div>
+  </header>
 
-    <div class="scoreboard" id="scoreboard" aria-label="Счёт игроков"></div>
+  <main>
+    <section class="scoreboard" id="scoreboard" aria-label="Счёт игроков"></section>
 
-    <div class="round-bar">
+    <section class="round-bar">
       <div>
         <span class="round-kicker" id="roundLabel">Раунд</span>
         <div class="round-name" id="roundName">…</div>
@@ -231,14 +267,12 @@
         <span id="roundProgress">0 / 25</span>
         <div class="round-track"><i id="roundProgressBar"></i></div>
       </div>
-    </div>
+    </section>
 
-    <div class="board-card">
-      <div class="board-scroll">
-        <div class="board" id="board"><div class="question-empty">Доска загрузится, когда ведущий откроет игру…</div></div>
-      </div>
-    </div>
-  </div>
+    <section class="board-wrap">
+      <div class="board" id="board"><div class="question-empty">Доска загрузится, когда ведущий откроет игру…</div></div>
+    </section>
+  </main>
 
   <!-- Модалка вопроса у игрока -->
   <div class="q-modal" id="qModal" hidden>
@@ -331,7 +365,7 @@
         let total = 0, opened = 0;
         const html = [];
         cats.forEach((cat) => {
-          html.push(`<div class="b-cat" style="--cat-color:${esc(cat.color || '#bde5c5')}">${esc(cat.title)}</div>`);
+          html.push(`<div class="cat-head" style="--cat-color:${esc(cat.color || '#bde5c5')}">${esc(cat.title)}</div>`);
         });
         const values = cats[0] && cats[0].cells ? cats[0].cells.map((c) => c.value) : [];
         values.forEach((value, rowIdx) => {
@@ -340,7 +374,7 @@
             if (!cell.empty) total += 1;
             if (cell.opened && !cell.empty) opened += 1;
             const isCurrent = cur && cur.category === cat.title && Number(cur.value) === Number(value);
-            const classes = ['b-cell'];
+            const classes = ['cell'];
             if (cell.empty) classes.push('empty');
             if (cell.opened) classes.push('opened');
             if (isCurrent) classes.push('current');

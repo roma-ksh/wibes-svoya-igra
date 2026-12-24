@@ -117,8 +117,6 @@
   const modalQuestion = document.getElementById('modalQuestion');
   const modalAnswer = document.getElementById('modalAnswer');
   const answerMain = document.getElementById('answerMain');
-  const answerFact = document.getElementById('answerFact');
-  const answerMeme = document.getElementById('answerMeme');
   const awardValue = document.getElementById('awardValue');
   const awardTeams = document.getElementById('awardTeams');
   const awardBox = awardTeams ? awardTeams.closest('.award') : null;
@@ -559,8 +557,6 @@
     modalValue.textContent = `${value}`;
     modalQuestion.textContent = item.q;
     answerMain.textContent = item.a || '—';
-    answerFact.textContent = item.fact || '—';
-    answerMeme.textContent = item.meme || '—';
     awardValue.textContent = String(value);
     modalAnswer.hidden = false;
     if (awardBox) awardBox.hidden = false;
@@ -862,14 +858,7 @@
         <label>Ответ
           <textarea rows="2" data-cat-id="${escapeAttr(cat.id)}" data-value="${value}" data-q-field="a">${escapeHtml(item.a)}</textarea>
         </label>
-        <div class="admin-q-row">
-          <label>Факт
-            <textarea rows="2" data-cat-id="${escapeAttr(cat.id)}" data-value="${value}" data-q-field="fact">${escapeHtml(item.fact)}</textarea>
-          </label>
-          <label>Мем
-            <input data-cat-id="${escapeAttr(cat.id)}" data-value="${value}" data-q-field="meme" value="${escapeAttr(item.meme)}">
-          </label>
-        </div>
+
       </div>
     `;
   }

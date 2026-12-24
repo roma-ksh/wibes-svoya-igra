@@ -276,8 +276,6 @@
       <button class="q-answer-btn" id="qAnswerBtn" type="button" disabled>ОТВЕТ</button>
       <div class="q-answer" id="qAnswerBox" hidden>
         <div class="q-answer-main" id="qAnswerMain"></div>
-        <div class="q-answer-block" id="qFactBlock"><span class="lbl">Факт</span><p id="qFact"></p></div>
-        <div class="q-answer-block meme" id="qMemeBlock"><span class="lbl">Мем</span><p id="qMeme"></p></div>
       </div>
     </div>
   </div>
@@ -303,8 +301,6 @@
       const qModal = $('qModal'), qKicker = $('qKicker'), qValue = $('qValue'), qText = $('qText');
       const qStatus = $('qStatus'), qAnswerBtn = $('qAnswerBtn');
       const qAnswerBox = $('qAnswerBox'), qAnswerMain = $('qAnswerMain');
-      const qFactBlock = $('qFactBlock'), qFact = $('qFact');
-      const qMemeBlock = $('qMemeBlock'), qMeme = $('qMeme');
 
       let me = null;
       let state = { round: null, label: null, question: null, answer: null, revealed: false, winner: null, winner_name: null, blocked: [], scores: {}, board: null, players: [] };
@@ -400,10 +396,6 @@
         if (revealed && state.answer) {
           qAnswerBox.hidden = false;
           qAnswerMain.textContent = state.answer.text || '—';
-          qFactBlock.hidden = !state.answer.fact;
-          qFact.textContent = state.answer.fact || '';
-          qMemeBlock.hidden = !state.answer.meme;
-          qMeme.textContent = state.answer.meme || '';
         } else {
           qAnswerBox.hidden = true;
         }

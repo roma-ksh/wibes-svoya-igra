@@ -27,7 +27,8 @@
       justify-content: space-between;
       gap: 18px;
     }
-    .brand { display: inline-flex; align-items: center; gap: 9px; font-family: "Space Grotesk", "Inter", sans-serif; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; }
+    .brand-logo { height: 30px; width: auto; display: block; }
     .brand-mark { color: #bde5c5; font-size: 20px; }
     .brand-name { font-size: 23px; font-weight: 700; letter-spacing: -0.04em; }
     .brand-sub { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #8d9892; margin-left: 4px; }
@@ -243,8 +244,7 @@
 <body>
   <header class="top">
     <div class="brand">
-      <span class="brand-mark">✳</span>
-      <span class="brand-name">wibes</span>
+      <img class="brand-logo" src="logo.svg" alt="wibes">
     </div>
     <div class="me-pill"><b id="meName">…</b> - <b id="meScore">0</b></div>
   </header>

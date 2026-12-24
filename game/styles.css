@@ -55,7 +55,8 @@ h2, p { margin: 0; }
   gap: 18px;
   flex-wrap: wrap;
 }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-family: "Space Grotesk", "Inter", sans-serif; }
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand-logo { height: 30px; width: auto; display: block; }
 .brand-mark { color: var(--mint); font-size: 20px; }
 .brand-name { font-size: 23px; font-weight: 700; letter-spacing: -0.04em; }
 .brand-sub { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-left: 4px; }

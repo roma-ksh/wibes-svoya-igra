@@ -408,8 +408,21 @@
     renderBuzzButtons();
   }
 
+  function markCurrentOpened() {
+    if (!currentQuestion) return;
+    const { round, cat, value } = currentQuestion;
+    const key = cellKey(round.id, cat.id, value);
+    if (state.opened.includes(key)) return;
+    state.opened.push(key);
+    saveState();
+    renderBoard();
+    renderRoundBar();
+    syncBoard();
+  }
+
   function buzz(index, remote = false) {
     if (index < 0 || index >= state.teams.length || buzzIndex !== null || triedPlayers.has(index)) return;
+    markCurrentOpened();
     buzzIndex = index;
     renderBuzzButtons();
     buzzResult.hidden = false;
@@ -513,15 +526,6 @@
       startBuzzSync(buzzRound);
     }
 
-    const key = cellKey(round.id, cat.id, value);
-    if (!state.opened.includes(key)) {
-      state.opened.push(key);
-      saveState();
-      renderBoard();
-      renderRoundBar();
-      syncBoard();
-    }
-
     awardTeams.innerHTML = '';
     state.teams.forEach((team, i) => {
       const btn = document.createElement('button');
@@ -529,6 +533,7 @@
       btn.className = 'award-btn';
       btn.innerHTML = `${escapeHtml(team.name)} <small>+${value} → ${team.score + value}</small>`;
       btn.addEventListener('click', () => {
+        markCurrentOpened();
         state.teams[i].score += value;
         saveState();
         renderTeams();

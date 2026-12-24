@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: wibes-svoya-igra
-    runtime: docker
-    dockerfilePath: ./game/Dockerfile
-    dockerContext: ./game
-    plan: free
-    autoDeploy: true
-    healthCheckPath: /health

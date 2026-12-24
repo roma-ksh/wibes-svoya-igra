@@ -25,5 +25,14 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             sudo docker compose up -d --build
+            for i in $(seq 1 30); do
+              if curl -fsS http://localhost/health >/dev/null 2>&1; then
+                echo "Health OK after ${i}s"
+                exit 0
+              fi
+              sleep 1
+            done
+            echo "Health check failed"
             curl -fsS http://localhost/health
+            exit 1
           '

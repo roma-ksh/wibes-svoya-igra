@@ -11,106 +11,114 @@
     body {
       min-height: 100svh;
       background:
-        radial-gradient(520px 420px at 20% 0%, rgba(0,195,208,.16), transparent 65%),
-        radial-gradient(520px 420px at 90% 20%, rgba(52,199,89,.14), transparent 65%),
+        radial-gradient(520px 420px at 15% 0%, rgba(0,195,208,.13), transparent 65%),
+        radial-gradient(520px 420px at 92% 18%, rgba(52,199,89,.12), transparent 65%),
         #050606;
       color: #f4f6f4;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 18px 14px 160px;
+      padding: 14px 12px 150px;
       -webkit-tap-highlight-color: transparent;
     }
-    .wrap { max-width: 560px; margin: 0 auto; }
-    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-family: "Space Grotesk", "Inter", sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -.04em; }
+    .wrap { max-width: 760px; margin: 0 auto; }
+
+    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-family: "Space Grotesk", "Inter", sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -.04em; }
     .brand span:first-child { color: #bde5c5; }
-    .score-pill {
-      padding: 7px 12px;
-      border-radius: 999px;
+    .me-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 11px; border-radius: 999px;
       border: 1px solid rgba(189,229,197,.32);
       background: rgba(189,229,197,.08);
-      color: #bde5c5;
-      font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: 14px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
+      color: #bde5c5; font-size: 12px; font-weight: 600;
     }
-    .sub { color: #8d9892; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; margin: 4px 0 14px; }
-    .who {
-      font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: clamp(34px, 10vw, 52px);
-      font-weight: 600;
-      letter-spacing: -.04em;
-      line-height: 1;
-      margin-bottom: 14px;
-    }
+    .me-pill b { font-family: "Space Grotesk", sans-serif; font-size: 14px; }
 
-    /* Текущий вопрос */
-    .question-card {
-      border-radius: 20px;
-      border: 1px solid rgba(255,255,255,.1);
-      background: rgba(14,18,17,.82);
-      padding: 16px;
-      margin-bottom: 12px;
-      min-height: 112px;
+    /* Общий счёт всех игроков */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      gap: 6px;
+      margin: 12px 0 14px;
     }
-    .question-kicker { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: #bde5c5; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-    .question-value { font-family: "Space Grotesk", sans-serif; font-size: 18px; letter-spacing: -.02em; color: #f4f6f4; }
-    .question-text { font-family: "Space Grotesk", "Inter", sans-serif; font-size: clamp(17px, 4.8vw, 22px); line-height: 1.22; letter-spacing: -.02em; font-weight: 500; color: #eef4ef; }
-    .question-empty { color: #69736d; font-size: 13px; line-height: 1.5; padding: 6px 0; }
-    .answer-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.09); display: grid; gap: 8px; }
+    .team {
+      display: flex; align-items: center; gap: 7px;
+      padding: 8px 9px; min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.09);
+      background: rgba(14,18,17,.78);
+    }
+    .team.me { border-color: rgba(189,229,197,.55); background: rgba(189,229,197,.09); box-shadow: 0 0 0 1px rgba(189,229,197,.18); }
+    .team-color { width: 3px; align-self: stretch; border-radius: 99px; background: var(--team-color, #bde5c5); }
+    .team-main { min-width: 0; }
+    .team-name { font-size: 11px; color: #cbd4cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-score { font-family: "Space Grotesk", sans-serif; font-size: 18px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .team.me .team-name { color: #bde5c5; }
+    .team.negative .team-score { color: #ff9aa9; }
+
+    /* Раунд */
+    .round-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .round-kicker { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #bde5c5; margin-bottom: 4px; }
+    .round-name { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 24px; line-height: 1; letter-spacing: -.04em; font-weight: 600; }
+    .round-sub { color: #8d9892; font-size: 11px; margin-top: 4px; }
+    .round-progress { min-width: 110px; text-align: right; }
+    .round-progress span { display: block; font-family: "Space Grotesk", sans-serif; font-size: 12px; color: #cbd4cf; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+    .round-track { height: 4px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .round-track i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #7fe0a3, #bde5c5); transition: width .35s; }
+
+    /* Текущий вопрос / ответ */
+    .question-card {
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(14,18,17,.84);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .question-card.idle { border-style: dashed; background: rgba(14,18,17,.45); }
+    .question-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #bde5c5; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+    .question-value { font-family: "Space Grotesk", sans-serif; font-size: 15px; color: #f4f6f4; }
+    .question-text { font-family: "Space Grotesk", "Inter", sans-serif; font-size: clamp(16px, 4.2vw, 20px); line-height: 1.22; letter-spacing: -.015em; font-weight: 500; }
+    .question-empty { color: #69736d; font-size: 12px; }
+    .answer-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.09); display: grid; gap: 7px; }
     .answer-box[hidden] { display: none; }
-    .answer-main { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 21px; font-weight: 600; color: #bde5c5; line-height: 1.2; }
-    .answer-note { font-size: 12.5px; color: #b6c1bb; line-height: 1.45; }
-    .answer-note b { color: #8d9892; font-weight: 600; text-transform: uppercase; font-size: 9px; letter-spacing: .12em; display: block; margin-bottom: 2px; }
-    .answer-meme { border-radius: 10px; border: 1px solid rgba(255,204,0,.2); background: rgba(255,204,0,.05); padding: 8px 10px; color: #e9e2c4; }
+    .answer-main { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 19px; font-weight: 600; color: #bde5c5; line-height: 1.2; }
+    .answer-note { font-size: 12px; color: #b6c1bb; line-height: 1.45; }
+    .answer-note b { color: #8d9892; font-weight: 600; text-transform: uppercase; font-size: 8px; letter-spacing: .12em; display: block; margin-bottom: 2px; }
+    .answer-meme { border-radius: 9px; border: 1px solid rgba(255,204,0,.2); background: rgba(255,204,0,.05); padding: 7px 9px; color: #e9e2c4; }
 
     /* Доска */
     .board-card {
-      border-radius: 20px;
-      border: 1px solid rgba(255,255,255,.1);
-      background: rgba(14,18,17,.72);
-      padding: 14px 12px 12px;
-      margin-bottom: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.09);
+      background: rgba(14,18,17,.65);
+      padding: 10px 8px 8px;
     }
-    .board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-    .board-round { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
-    .board-progress { color: #8d9892; font-size: 11px; font-variant-numeric: tabular-nums; }
-    .board-sub { color: #8d9892; font-size: 11px; margin: -4px 0 10px; }
     .board-scroll { overflow-x: auto; padding-bottom: 2px; }
     .board {
       display: grid;
-      grid-template-columns: repeat(var(--cols, 5), minmax(62px, 1fr));
+      grid-template-columns: repeat(var(--cols, 5), minmax(58px, 1fr));
       gap: 5px;
       min-width: 100%;
     }
     .b-cat {
-      padding: 7px 5px;
+      min-height: 40px;
+      padding: 5px 4px;
       border-radius: 9px;
       border: 1px solid rgba(255,255,255,.1);
       background: rgba(255,255,255,.025);
+      display: flex; align-items: center; justify-content: center;
       text-align: center;
       font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: 10px;
-      font-weight: 600;
-      line-height: 1.1;
-      color: #d9e1dc;
+      font-size: 9.5px; font-weight: 600; line-height: 1.1; color: #d9e1dc;
       border-bottom: 2px solid var(--cat-color, #bde5c5);
-      min-height: 38px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
     .b-cell {
-      height: 32px;
+      height: 34px;
       border-radius: 8px;
       border: 1px solid rgba(255,255,255,.08);
       background: rgba(255,255,255,.03);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       font-family: "Space Grotesk", sans-serif;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 12px; font-weight: 600;
       color: #bde5c5;
       font-variant-numeric: tabular-nums;
     }
@@ -124,44 +132,33 @@
       box-shadow: 0 0 0 2px rgba(189,229,197,.25);
     }
 
-    /* Нижняя панель с кнопкой ОТВЕТ */
+    /* Нижняя панель */
     .bottom-bar {
       position: fixed;
       left: 0; right: 0; bottom: 0;
       z-index: 60;
-      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, rgba(5,6,6,.2), rgba(5,6,6,.92) 35%, #050606);
+      padding: 9px 12px calc(11px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(5,6,6,.2), rgba(5,6,6,.94) 38%, #050606);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid rgba(255,255,255,.08);
     }
-    .bottom-inner { max-width: 560px; margin: 0 auto; }
-    .status {
-      min-height: 20px;
-      margin-bottom: 8px;
-      font-size: 13px;
-      color: #8d9892;
-      text-align: center;
-      line-height: 1.35;
-    }
-    .status.win { color: #bde5c5; font-weight: 700; font-size: 16px; }
+    .bottom-inner { max-width: 760px; margin: 0 auto; }
+    .status { min-height: 18px; margin-bottom: 7px; font-size: 12px; color: #8d9892; text-align: center; line-height: 1.3; }
+    .status.win { color: #bde5c5; font-weight: 700; font-size: 15px; }
     .status.lose { color: #ff8a9b; }
     .answer-btn {
-      width: 100%;
-      height: 58px;
-      border-radius: 16px;
+      width: 100%; height: 54px;
+      border-radius: 15px;
       border: 1px solid rgba(189,229,197,.5);
       background: linear-gradient(145deg, #bde5c5, #6fc58a);
       color: #07110a;
       font-family: "Space Grotesk", "Inter", sans-serif;
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: .02em;
+      font-size: 21px; font-weight: 700; letter-spacing: .03em;
       cursor: pointer;
       box-shadow: 0 12px 34px rgba(52,199,89,.22), inset 0 -6px 18px rgba(0,0,0,.16);
       transition: transform .08s, opacity .2s, filter .2s;
-      user-select: none;
-      touch-action: manipulation;
+      user-select: none; touch-action: manipulation;
     }
     .answer-btn:active:not(:disabled) { transform: scale(.985); }
     .answer-btn:disabled { opacity: .32; filter: grayscale(.75); cursor: default; box-shadow: none; }
@@ -171,20 +168,29 @@
   <div class="wrap">
     <div class="top-row">
       <div class="brand"><span>✳</span><span>wibes</span></div>
-      <div class="score-pill" id="scorePill">Очки: 0</div>
+      <div class="me-pill" id="mePill">Ты: <b id="meName">…</b> · <b id="meScore">0</b></div>
     </div>
-    <div class="sub">своя игра · итоги 2026</div>
 
-    <div class="who" id="who">…</div>
+    <div class="scoreboard" id="scoreboard" aria-label="Счёт игроков"></div>
 
-    <div class="question-card">
+    <div class="round-bar">
+      <div>
+        <span class="round-kicker" id="roundLabel">Раунд</span>
+        <div class="round-name" id="roundName">…</div>
+        <div class="round-sub" id="roundSub"></div>
+      </div>
+      <div class="round-progress">
+        <span id="roundProgress">0 / 25</span>
+        <div class="round-track"><i id="roundProgressBar"></i></div>
+      </div>
+    </div>
+
+    <div class="question-card idle" id="questionCard">
       <div class="question-kicker">
         <span id="questionCategory">Вопрос</span>
         <span class="question-value" id="questionValue"></span>
       </div>
-      <div id="questionBody">
-        <div class="question-empty">Ждём вопрос от ведущего…</div>
-      </div>
+      <div id="questionBody"><div class="question-empty">Ждём вопрос от ведущего…</div></div>
       <div class="answer-box" id="answerBox" hidden>
         <div class="answer-main" id="answerMain"></div>
         <div class="answer-note" id="answerFact"></div>
@@ -193,11 +199,6 @@
     </div>
 
     <div class="board-card">
-      <div class="board-head">
-        <span class="board-round" id="boardRound">Доска</span>
-        <span class="board-progress" id="boardProgress"></span>
-      </div>
-      <div class="board-sub" id="boardSub" hidden></div>
       <div class="board-scroll">
         <div class="board" id="board"><div class="question-empty">Доска загрузится, когда ведущий откроет игру…</div></div>
       </div>
@@ -213,21 +214,7 @@
 
   <script>
     (() => {
-      const whoEl = document.getElementById('who');
-      const statusEl = document.getElementById('status');
-      const scorePill = document.getElementById('scorePill');
-      const buzzBtn = document.getElementById('buzzBtn');
-      const qCategory = document.getElementById('questionCategory');
-      const qValue = document.getElementById('questionValue');
-      const qBody = document.getElementById('questionBody');
-      const answerBox = document.getElementById('answerBox');
-      const answerMain = document.getElementById('answerMain');
-      const answerFact = document.getElementById('answerFact');
-      const answerMeme = document.getElementById('answerMeme');
-      const boardEl = document.getElementById('board');
-      const boardRound = document.getElementById('boardRound');
-      const boardProgress = document.getElementById('boardProgress');
-      const boardSub = document.getElementById('boardSub');
+      const COLORS = ['#bde5c5', '#00c3d0', '#ffcc00', '#ff2d55', '#34c759', '#a78bfa', '#ff9f43'];
       const PLAYER_KEY = 'wibes-player-token';
       let playerToken = '';
       try { playerToken = (localStorage.getItem(PLAYER_KEY) || '').trim(); } catch (e) {}
@@ -237,12 +224,46 @@
         try { localStorage.setItem(PLAYER_KEY, playerToken); } catch (e) {}
         try { history.replaceState({}, '', '/play'); } catch (e) {}
       }
+
+      const $ = (id) => document.getElementById(id);
+      const mePill = $('mePill'), meName = $('meName'), meScore = $('meScore');
+      const scoreboard = $('scoreboard');
+      const roundLabel = $('roundLabel'), roundName = $('roundName'), roundSub = $('roundSub');
+      const roundProgress = $('roundProgress'), roundProgressBar = $('roundProgressBar');
+      const questionCard = $('questionCard'), qCategory = $('questionCategory'), qValue = $('questionValue'), qBody = $('questionBody');
+      const answerBox = $('answerBox'), answerMain = $('answerMain'), answerFact = $('answerFact'), answerMeme = $('answerMeme');
+      const boardEl = $('board');
+      const statusEl = $('status'), buzzBtn = $('buzzBtn');
+
       let me = null;
-      let state = { round: null, label: null, question: null, answer: null, revealed: false, winner: null, winner_name: null, blocked: [], scores: {}, board: null };
+      let state = { round: null, label: null, question: null, answer: null, revealed: false, winner: null, winner_name: null, blocked: [], scores: {}, board: null, players: [] };
       let buzzing = false;
       let lastBoardJson = '';
+      let lastPlayersJson = '';
 
-      const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      const renderScores = () => {
+        const players = Array.isArray(state.players) && state.players.length ? state.players : (me ? [me] : []);
+        const scores = state.scores || {};
+        const json = JSON.stringify([players, scores, me && me.id]);
+        if (json === lastPlayersJson) return;
+        lastPlayersJson = json;
+        scoreboard.innerHTML = '';
+        players.forEach((p, i) => {
+          const score = Number(scores[p.id]) || 0;
+          const card = document.createElement('div');
+          card.className = 'team' + (me && p.id === me.id ? ' me' : '') + (score < 0 ? ' negative' : '');
+          card.style.setProperty('--team-color', COLORS[i % COLORS.length]);
+          card.innerHTML = `
+            <span class="team-color"></span>
+            <div class="team-main">
+              <div class="team-name">${esc(p.name)}</div>
+              <div class="team-score">${score}</div>
+            </div>`;
+          scoreboard.append(card);
+        });
+      };
 
       const renderBoard = () => {
         const b = state.board;
@@ -250,24 +271,12 @@
           if (lastBoardJson !== '__empty__') {
             lastBoardJson = '__empty__';
             boardEl.innerHTML = '<div class="question-empty">Доска загрузится, когда ведущий откроет игру…</div>';
-            boardRound.textContent = 'Доска';
-            boardProgress.textContent = '';
-            boardSub.hidden = true;
           }
           return;
         }
         const json = JSON.stringify(b);
         if (json === lastBoardJson) return;
         lastBoardJson = json;
-
-        boardRound.textContent = b.roundName || 'Доска';
-        boardProgress.textContent = `${(b.roundIndex || 0) + 1} / ${b.roundCount || 1}`;
-        if (b.roundSubtitle) {
-          boardSub.hidden = false;
-          boardSub.textContent = b.roundSubtitle;
-        } else {
-          boardSub.hidden = true;
-        }
 
         const cats = b.categories;
         const cur = state.question;
@@ -293,7 +302,12 @@
         });
         boardEl.style.setProperty('--cols', String(Math.max(1, cats.length)));
         boardEl.innerHTML = html.join('');
-        boardProgress.textContent = `${b.roundName || ''} · ${opened}/${total}`.trim();
+
+        roundLabel.textContent = `Раунд ${(b.roundIndex || 0) + 1} / ${b.roundCount || 1}`;
+        roundName.textContent = b.roundName || 'Раунд';
+        roundSub.textContent = b.roundSubtitle || '';
+        roundProgress.textContent = `${opened} / ${total}`;
+        roundProgressBar.style.width = total ? `${(opened / total) * 100}%` : '0%';
       };
 
       const render = () => {
@@ -302,16 +316,20 @@
         const winner = state.winner;
         const blocked = Array.isArray(state.blocked) && state.blocked.includes(me.id);
         const revealed = Boolean(state.revealed);
-        const score = (state.scores && Number(state.scores[me.id])) || 0;
-        scorePill.textContent = `Очки: ${score}`;
+        const score = Number(state.scores && state.scores[me.id]) || 0;
 
-        // Вопрос
+        meName.textContent = me.name;
+        meScore.textContent = String(score);
+        renderScores();
+
         const q = state.question;
         if (active && q && q.text) {
+          questionCard.classList.remove('idle');
           qCategory.textContent = q.category || 'Вопрос';
           qValue.textContent = q.value != null ? String(q.value) : '';
           qBody.innerHTML = `<div class="question-text">${esc(q.text)}</div>`;
         } else {
+          questionCard.classList.add('idle');
           qCategory.textContent = 'Вопрос';
           qValue.textContent = '';
           qBody.innerHTML = '<div class="question-empty">Ждём вопрос от ведущего…</div>';
@@ -328,10 +346,12 @@
           answerBox.hidden = true;
         }
 
-        // Доска
         renderBoard();
+        if (!state.board) {
+          roundLabel.textContent = 'Раунд';
+          roundName.textContent = 'Своя игра';
+        }
 
-        // Статус и кнопка ОТВЕТ
         if (!active) {
           statusEl.textContent = 'Ждём вопрос от ведущего…';
           statusEl.className = 'status';
@@ -382,10 +402,7 @@
       };
 
       const init = async () => {
-        if (!playerToken) {
-          location.href = '/';
-          return;
-        }
+        if (!playerToken) { location.href = '/'; return; }
         try {
           const r = await fetch('/api/me', { headers: { 'X-Player-Token': playerToken } });
           if (!r.ok) {
@@ -395,12 +412,9 @@
           }
           me = await r.json();
         } catch (e) {
-          whoEl.textContent = '—';
           statusEl.textContent = 'Сервер недоступен. Попробуй обновить страницу.';
           return;
         }
-        whoEl.textContent = me.name;
-        document.title = `${me.name} · Своя игра`;
         render();
         poll();
         setInterval(poll, 300);

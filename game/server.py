@@ -133,7 +133,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _state(self):
         with LOCK:
-            return dict(STATE)
+            state = dict(STATE)
+        state["players"] = [{"id": p["id"], "name": p["name"]} for p in PARTICIPANTS]
+        return state
 
     def _query(self, name):
         return (parse_qs(urlparse(self.path).query).get(name) or [""])[0].strip()

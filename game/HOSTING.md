@@ -53,6 +53,23 @@ curl http://localhost/health
 
 Для старта можно работать и по `http://IP_СЕРВЕРА`: игра и токены уже защищены, персональных данных нет.
 
+## Автодеплой при пуше в GitHub
+
+Файл `.github/workflows/deploy.yml` уже в репозитории: при каждом пуше в `main`
+GitHub Actions заходит по SSH на VPS, делает `git fetch/reset --hard origin/main`
+и пересобирает контейнер.
+
+Один раз добавь в GitHub:
+**Settings → Secrets and variables → Actions → New repository secret**
+
+- Name: `VPS_SSH_KEY`
+- Secret: содержимое приватного ключа `~/.ssh/id_ed25519_vps` целиком (можно скопировать в Терминале: `pbcopy < ~/.ssh/id_ed25519_vps`)
+
+IP и пользователь (`81.26.185.244`, `roma`) уже прописаны в workflow.
+
+После пуша в `main` смотри вкладку **Actions** → **Deploy to VPS**.
+Если упало на подключении — проверь, что в Яндекс Cloud в группе безопасности открыт входящий TCP 22.
+
 ## Полезные команды
 
 ```bash

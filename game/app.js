@@ -99,6 +99,8 @@
   let state = loadState();
   let currentQuestion = null;
   let buzzIndex = null;
+  let questionResolved = false;
+  let statusMessage = '';
   let triedPlayers = new Set();
   let buzzRound = null;
   let buzzTimer = null;
@@ -113,13 +115,13 @@
   const modalCat = document.getElementById('modalCat');
   const modalValue = document.getElementById('modalValue');
   const modalQuestion = document.getElementById('modalQuestion');
-  const revealBtn = document.getElementById('revealBtn');
   const modalAnswer = document.getElementById('modalAnswer');
   const answerMain = document.getElementById('answerMain');
   const answerFact = document.getElementById('answerFact');
   const answerMeme = document.getElementById('answerMeme');
   const awardValue = document.getElementById('awardValue');
   const awardTeams = document.getElementById('awardTeams');
+  const awardBox = awardTeams ? awardTeams.closest('.award') : null;
   const buzzTeams = document.getElementById('buzzTeams');
   const buzzResult = document.getElementById('buzzResult');
   const buzzNote = document.getElementById('buzzNote');
@@ -445,7 +447,6 @@
       buzzResult.hidden = true;
       buzzResult.textContent = '';
     }
-    if (verdict) verdict.hidden = true;
     renderBuzzButtons();
   }
 
@@ -462,7 +463,8 @@
   }
 
   function buzz(index, remote = false) {
-    if (index < 0 || index >= state.teams.length || buzzIndex !== null || triedPlayers.has(index)) return;
+    if (questionResolved || index < 0 || index >= state.teams.length || buzzIndex !== null || triedPlayers.has(index)) return;
+    statusMessage = '';
     markCurrentOpened();
     buzzIndex = index;
     renderBuzzButtons();
@@ -503,13 +505,38 @@
 
   function renderVerdict() {
     if (!verdict) return;
-    if (!currentQuestion || buzzIndex === null) {
+    if (!currentQuestion) {
       verdict.hidden = true;
       verdict.innerHTML = '';
       return;
     }
-    verdict.hidden = false;
     const value = currentQuestion.value;
+    if (questionResolved && buzzIndex !== null) {
+      verdict.hidden = false;
+      const team = state.teams[buzzIndex];
+      verdict.innerHTML = `
+        <div class="verdict-title">✅ ${escapeHtml(team.name)} ответил верно: +${value}</div>
+        <div class="verdict-actions">
+          <span class="verdict-hint">Правильный ответ показан игрокам. Закрой вопрос, когда все посмотрят.</span>
+          <button type="button" class="btn btn-ghost" data-verdict="close">Закрыть вопрос</button>
+        </div>`;
+      return;
+    }
+    if (buzzIndex === null) {
+      if (statusMessage) {
+        verdict.hidden = false;
+        verdict.innerHTML = `
+          <div class="verdict-title">${escapeHtml(statusMessage)}</div>
+          <div class="verdict-actions">
+            <button type="button" class="btn btn-ghost" data-verdict="close">Закрыть без очков</button>
+          </div>`;
+      } else {
+        verdict.hidden = true;
+        verdict.innerHTML = '';
+      }
+      return;
+    }
+    verdict.hidden = false;
     const team = state.teams[buzzIndex];
     verdict.innerHTML = `
       <div class="verdict-title">${escapeHtml(team.name)} отвечает — <span>верно или нет?</span></div>
@@ -535,19 +562,14 @@
     answerFact.textContent = item.fact || '—';
     answerMeme.textContent = item.meme || '—';
     awardValue.textContent = String(value);
-    modalAnswer.hidden = true;
-    revealBtn.hidden = false;
-    if (verdict) verdict.hidden = true;
+    modalAnswer.hidden = false;
+    if (awardBox) awardBox.hidden = false;
+    questionResolved = false;
+    statusMessage = '';
     triedPlayers = new Set();
 
     resetBuzz();
-    if (buzzNote) {
-      if (isHttp) {
-        buzzNote.innerHTML = `Игроки жмут на своих телефонах — первый подсветится тут. Ссылки: <code>${escapeHtml(location.origin + '/links')}</code>. Можно и вручную кнопками/клавишами 1–7.`;
-      } else {
-        buzzNote.textContent = 'Ведущий жмёт кнопку того, кто первым поднял руку. Клавиши 1–7 работают так же.';
-      }
-    }
+    renderVerdict();
     buzzRound = `${round.id}:${cat.id}:${value}:${Date.now()}`;
     if (isHttp) {
       hostPost('/api/round', {
@@ -579,22 +601,6 @@
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
-    revealBtn.focus();
-  }
-
-  function revealAnswer() {
-    if (!currentQuestion || !modalAnswer.hidden) return;
-    modalAnswer.hidden = false;
-    revealBtn.hidden = true;
-    renderVerdict();
-    if (isHttp && buzzRound && currentQuestion) {
-      const it = currentQuestion.item;
-      hostPost('/api/reveal', {
-        round: buzzRound,
-        revealed: true,
-        answer: { text: it.a || '', fact: it.fact || '', meme: it.meme || '' },
-      });
-    }
   }
 
   function closeModal() {
@@ -1057,7 +1063,6 @@
   });
 
   /* ---------- Слушатели ---------- */
-  revealBtn.addEventListener('click', revealAnswer);
   if (verdict) {
     verdict.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-verdict]');
@@ -1073,7 +1078,18 @@
         saveState();
         renderTeams();
         syncScores();
-        closeModal();
+        questionResolved = true;
+        statusMessage = '';
+        if (awardBox) awardBox.hidden = true;
+        if (isHttp && buzzRound && currentQuestion) {
+          const it = currentQuestion.item;
+          hostPost('/api/reveal', {
+            round: buzzRound,
+            revealed: true,
+            answer: { text: it.a || '', fact: it.fact || '', meme: it.meme || '' },
+          });
+        }
+        renderVerdict();
         return;
       }
       // Неверно или мимо: штраф (или без), ход переходит к следующему игроку
@@ -1088,15 +1104,13 @@
         hostPost('/api/reopen', { round: buzzRound });
         hostPost('/api/reveal', { round: buzzRound, revealed: false });
       }
-      resetBuzz();
-      modalAnswer.hidden = true;
-      revealBtn.hidden = false;
-      if (verdict) verdict.hidden = true;
       if (triedPlayers.size >= state.teams.length) {
-        buzzNote.textContent = `Все игроки ответили неверно. ${team.name}: ${penalty}. Закрой вопрос без очков или начисли вручную.`;
+        statusMessage = `Все игроки ответили неверно. ${team.name}: ${penalty}. Закрой вопрос без очков.`;
       } else {
-        buzzNote.textContent = `${team.name}: неверно (${penalty}). Кто следующий? Подними руку — ведущий жмёт кнопку или клавишу.`;
+        statusMessage = `${team.name}: неверно (${penalty}). Ждём следующего игрока…`;
       }
+      resetBuzz();
+      renderVerdict();
     });
   }
   document.getElementById('modalClose').addEventListener('click', closeModal);
@@ -1127,10 +1141,6 @@
       e.preventDefault();
       buzz(Number(e.key) - 1);
       return;
-    }
-    if (e.key === 'Enter' && modalAnswer.hidden) {
-      e.preventDefault();
-      revealAnswer();
     }
   });
 

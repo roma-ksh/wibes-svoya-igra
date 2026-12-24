@@ -706,3 +706,5 @@ h2, p { margin: 0; }
 }
 .verdict-wrong:hover { background: rgba(255, 45, 85, 0.26); border-color: rgba(255, 45, 85, 0.7); }
 .buzz-btn.tried { opacity: 0.28; }
+
+.buzz[hidden] { display: none; }

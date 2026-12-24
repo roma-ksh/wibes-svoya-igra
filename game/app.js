@@ -479,7 +479,7 @@
     stopBuzzSync();
     if (!isHttp) return;
     const poll = () => {
-      fetch(`/api/state?round=${encodeURIComponent(round)}`)
+      fetch(`/api/state?round=${encodeURIComponent(round)}`, { headers: adminHeaderOnly() })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (!data || data.round !== buzzRound) return;

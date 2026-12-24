@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050606">
-  <title>Ссылки игроков · Своя игра</title>
+  <title>Токены игроков · Своя игра</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
@@ -18,15 +18,32 @@
       padding: 30px 18px 50px;
       -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 760px; margin: 0 auto; }
+    .wrap { max-width: 820px; margin: 0 auto; }
     .brand { display: flex; align-items: center; gap: 9px; font-family: "Space Grotesk", "Inter", sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.04em; }
     .brand span:first-child { color: #bde5c5; }
     .sub { color: #8d9892; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin: 5px 0 8px; }
     h1 { font-family: "Space Grotesk", "Inter", sans-serif; font-size: clamp(28px, 3.6vw, 42px); letter-spacing: -.04em; font-weight: 600; margin: 24px 0 10px; }
     p { color: #8d9892; font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
+    .auth-card {
+      max-width: 420px;
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(15,19,18,.82);
+      margin-bottom: 20px;
+    }
+    .auth-card[hidden] { display: none; }
+    label { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #8d9892; margin-bottom: 7px; }
+    input {
+      width: 100%; height: 44px; border-radius: 11px; border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04); color: #f4f6f4; padding: 0 12px; font: inherit; font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: rgba(189,229,197,.55); }
     .list { display: grid; gap: 10px; }
     .row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 76px minmax(120px, 1fr) minmax(160px, 1fr) auto;
       align-items: center;
       gap: 12px;
       padding: 14px 16px;
@@ -34,25 +51,18 @@
       border: 1px solid rgba(255,255,255,.1);
       background: rgba(15,19,18,.82);
     }
-    .name { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 600; font-size: 20px; min-width: 78px; }
-    .url {
-      flex: 1;
-      min-width: 0;
-      color: #bde5c5;
-      font-size: 13px;
-      font-family: ui-monospace, Menlo, monospace;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .actions { display: flex; gap: 8px; }
+    .name { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 600; font-size: 19px; }
+    .cell-label { display: block; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #69736d; margin-bottom: 3px; }
+    .token { color: #bde5c5; font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; }
+    .url { color: #cbd4cf; font-size: 12px; word-break: break-all; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .btn {
       border: 1px solid rgba(255,255,255,.16);
       background: rgba(255,255,255,.05);
       color: #f4f6f4;
       border-radius: 999px;
-      padding: 8px 12px;
-      font-size: 12px;
+      padding: 7px 11px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
@@ -62,73 +72,113 @@
     .btn.primary { background: #bde5c5; color: #08110b; border-color: transparent; }
     .btn.primary:hover { background: #d3f2d9; }
     .note { margin-top: 22px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,204,0,.22); background: rgba(255,204,0,.05); color: #e4ddc2; font-size: 13px; line-height: 1.5; }
-    @media (max-width: 640px) {
-      .row { flex-wrap: wrap; }
-      .url { flex-basis: 100%; order: 3; }
-      .actions { margin-left: auto; }
+    .error { color: #ff8a9b; font-size: 13px; min-height: 18px; margin-top: 8px; }
+    @media (max-width: 720px) {
+      .row { grid-template-columns: 1fr; gap: 8px; }
+      .actions { justify-content: flex-start; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="brand"><span>✳</span><span>wibes</span></div>
-    <div class="sub">баззер · своя игра</div>
-    <h1>Ссылки для игроков</h1>
-    <p>У каждого своя ссылка с именем — открой на телефоне, и на странице уже будет написано, кто ты. Кнопка «ЖМИ!» появится, когда ведущий откроет вопрос.</p>
-    <div class="list" id="list">Загрузка…</div>
-    <div class="note">Нужно, чтобы телефон и ноутбук были в одной Wi-Fi сети, а сервер <code>python3 game/server.py</code> был запущен.</div>
+    <div class="sub">токены и ссылки · только для ведущего</div>
+    <h1>Токены игроков</h1>
+    <p>Отправь каждому его токен. Игрок открывает общую ссылку, вводит токен и попадает на свою страницу с доской и кнопкой «ОТВЕТ».</p>
+
+    <div class="auth-card" id="authCard" hidden>
+      <label for="adminKeyInput">Код ведущего</label>
+      <input id="adminKeyInput" type="password" placeholder="ADMIN_KEY" autocomplete="off">
+      <button class="btn primary" id="adminKeyBtn" type="button" style="margin-top:10px;padding:10px 14px;font-size:13px">Показать токены</button>
+      <div class="error" id="authError"></div>
+    </div>
+
+    <div class="list" id="list"></div>
+    <div class="note" id="note" hidden></div>
   </div>
+
   <script>
-    (async () => {
+    (() => {
       const list = document.getElementById('list');
-      try {
-        const r = await fetch('/api/participants');
-        const data = await r.json();
+      const authCard = document.getElementById('authCard');
+      const adminKeyInput = document.getElementById('adminKeyInput');
+      const adminKeyBtn = document.getElementById('adminKeyBtn');
+      const authError = document.getElementById('authError');
+      const note = document.getElementById('note');
+      const KEY = 'wibes-admin-key';
+      let adminKey = '';
+      try { adminKey = localStorage.getItem(KEY) || ''; } catch (e) {}
+
+      const headers = () => (adminKey ? { 'X-Admin-Key': adminKey } : {});
+
+      const copyText = async (text, btn) => {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.append(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+        const old = btn.textContent;
+        btn.textContent = 'Скопировано ✓';
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      };
+
+      const render = (loginUrl, participants) => {
         list.innerHTML = '';
-        (data.participants || []).forEach((p) => {
+        participants.forEach((p) => {
           const row = document.createElement('div');
           row.className = 'row';
-          const name = document.createElement('div');
-          name.className = 'name';
-          name.textContent = p.name;
-          const url = document.createElement('div');
-          url.className = 'url';
-          url.textContent = p.url;
+          row.innerHTML = `
+            <div class="name">${p.name}</div>
+            <div><span class="cell-label">Токен</span><span class="token">${p.token}</span></div>
+            <div><span class="cell-label">Ссылка</span><span class="url">${loginUrl}</span></div>
+          `;
           const actions = document.createElement('div');
           actions.className = 'actions';
-          const copy = document.createElement('button');
-          copy.type = 'button';
-          copy.className = 'btn primary';
-          copy.textContent = 'Скопировать';
-          copy.addEventListener('click', async () => {
-            try {
-              await navigator.clipboard.writeText(p.url);
-              copy.textContent = 'Скопировано ✓';
-              setTimeout(() => { copy.textContent = 'Скопировать'; }, 1400);
-            } catch (e) {
-              const ta = document.createElement('textarea');
-              ta.value = p.url;
-              document.body.append(ta);
-              ta.select();
-              document.execCommand('copy');
-              ta.remove();
-              copy.textContent = 'Скопировано ✓';
-              setTimeout(() => { copy.textContent = 'Скопировать'; }, 1400);
-            }
-          });
-          const open = document.createElement('a');
-          open.className = 'btn';
-          open.href = p.url;
-          open.target = '_blank';
-          open.rel = 'noopener';
-          open.textContent = 'Открыть';
-          actions.append(copy, open);
-          row.append(name, url, actions);
+          const tokenBtn = document.createElement('button');
+          tokenBtn.type = 'button'; tokenBtn.className = 'btn primary'; tokenBtn.textContent = 'Скопировать токен';
+          tokenBtn.addEventListener('click', () => copyText(p.token, tokenBtn));
+          const linkBtn = document.createElement('button');
+          linkBtn.type = 'button'; linkBtn.className = 'btn'; linkBtn.textContent = 'Скопировать ссылку';
+          linkBtn.addEventListener('click', () => copyText(loginUrl, linkBtn));
+          const openBtn = document.createElement('a');
+          openBtn.className = 'btn'; openBtn.href = loginUrl; openBtn.target = '_blank'; openBtn.rel = 'noopener'; openBtn.textContent = 'Открыть';
+          actions.append(tokenBtn, linkBtn, openBtn);
+          row.append(actions);
           list.append(row);
         });
-      } catch (e) {
-        list.textContent = 'Не удалось загрузить участников. Запусти python3 game/server.py и открой страницу по http-ссылке.';
-      }
+        note.hidden = false;
+        note.innerHTML = `Игрок открывает <code>${loginUrl}</code>, вводит свой токен один раз — дальше браузер запоминает его. Токены стабильные, пока не поменяешь <code>ADMIN_KEY</code>/<code>TOKEN_SECRET</code>.`;
+      };
+
+      const load = async () => {
+        authError.textContent = '';
+        try {
+          const r = await fetch('/api/admin/links', { headers: headers() });
+          if (r.status === 401 || r.status === 403) {
+            authCard.hidden = false;
+            list.innerHTML = '';
+            note.hidden = true;
+            return;
+          }
+          const data = await r.json();
+          authCard.hidden = true;
+          render(data.login_url, data.participants || []);
+        } catch (e) {
+          list.innerHTML = '<div class="error">Сервер недоступен.</div>';
+        }
+      };
+
+      adminKeyBtn.addEventListener('click', () => {
+        adminKey = adminKeyInput.value.trim();
+        if (!adminKey) { authError.textContent = 'Введи код ведущего'; return; }
+        try { localStorage.setItem(KEY, adminKey); } catch (e) {}
+        load();
+      });
+      adminKeyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') adminKeyBtn.click(); });
+
+      load();
     })();
   </script>
 </body>

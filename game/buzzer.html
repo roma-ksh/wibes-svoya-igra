@@ -228,8 +228,15 @@
       const boardRound = document.getElementById('boardRound');
       const boardProgress = document.getElementById('boardProgress');
       const boardSub = document.getElementById('boardSub');
-      const pathMatch = location.pathname.match(/\/b\/([a-z0-9_-]+)/i);
-      const userId = (pathMatch && pathMatch[1]) || new URLSearchParams(location.search).get('u') || '';
+      const PLAYER_KEY = 'wibes-player-token';
+      let playerToken = '';
+      try { playerToken = (localStorage.getItem(PLAYER_KEY) || '').trim(); } catch (e) {}
+      const queryToken = (new URLSearchParams(location.search).get('token') || '').trim();
+      if (queryToken) {
+        playerToken = queryToken;
+        try { localStorage.setItem(PLAYER_KEY, playerToken); } catch (e) {}
+        try { history.replaceState({}, '', '/play'); } catch (e) {}
+      }
       let me = null;
       let state = { round: null, label: null, question: null, answer: null, revealed: false, winner: null, winner_name: null, blocked: [], scores: {}, board: null };
       let buzzing = false;
@@ -357,8 +364,15 @@
       };
 
       const poll = () => {
-        fetch('/api/state')
-          .then((r) => (r.ok ? r.json() : null))
+        fetch('/api/state', { headers: { 'X-Player-Token': playerToken } })
+          .then((r) => {
+            if (r.status === 401) {
+              try { localStorage.removeItem(PLAYER_KEY); } catch (e) {}
+              location.href = '/';
+              return null;
+            }
+            return r.ok ? r.json() : null;
+          })
           .then((data) => {
             if (!data) return;
             state = data;
@@ -368,19 +382,21 @@
       };
 
       const init = async () => {
-        if (!userId) {
-          whoEl.textContent = '—';
-          statusEl.textContent = 'Ссылка не содержит имя игрока. Открой свою именную ссылку или выбери имя на главной.';
+        if (!playerToken) {
+          location.href = '/';
           return;
         }
         try {
-          const r = await fetch('/api/participants');
-          const data = await r.json();
-          me = (data.participants || []).find((p) => p.id === userId);
-        } catch (e) {}
-        if (!me) {
+          const r = await fetch('/api/me', { headers: { 'X-Player-Token': playerToken } });
+          if (!r.ok) {
+            try { localStorage.removeItem(PLAYER_KEY); } catch (e) {}
+            location.href = '/';
+            return;
+          }
+          me = await r.json();
+        } catch (e) {
           whoEl.textContent = '—';
-          statusEl.textContent = 'Игрок не найден. Проверь ссылку.';
+          statusEl.textContent = 'Сервер недоступен. Попробуй обновить страницу.';
           return;
         }
         whoEl.textContent = me.name;
@@ -398,8 +414,8 @@
         try {
           const r = await fetch('/api/buzz', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user: me.id, round: state.round }),
+            headers: { 'Content-Type': 'application/json', 'X-Player-Token': playerToken },
+            body: JSON.stringify({ round: state.round }),
           });
           if (r.ok) state = await r.json();
         } catch (e) {}

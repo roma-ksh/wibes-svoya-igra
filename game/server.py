@@ -1,34 +1,38 @@
-"""Локальный сервер для «Своей игры» и именного баззера на телефонах.
+"""Сервер «Своей игры» Wibes QA Regress.
 
 Запуск из корня проекта:
     python3 game/server.py            # порт 8000
     python3 game/server.py --port 8080
 
-Ссылки:
-    игра:          http://<IP>:8000/
-    ссылки игроков: http://<IP>:8000/links.html
-    баззер:        http://<IP>:8000/b/<id>  (например /b/lesha)
+Страницы:
+    /        — вход игрока по токену
+    /play    — экран игрока (доска, вопрос, кнопка ОТВЕТ)
+    /admin   — админка и поле ведущего
+    /links   — именные токены и ссылки (только для ведущего)
 
-У каждого игрока своя ссылка с его именем:
-    lesha — Лёша, timur — Тимур, dasha — Даша, kolya — Коля,
-    denis — Денис, vanya — Ваня, anna — Анна.
-
-Телефоны и ноутбук должны быть в одной сети Wi-Fi.
+Переменные окружения:
+    ADMIN_KEY       — код ведущего (если задан, защищает /admin, /links и API ведущего)
+    TOKEN_SECRET    — секрет для стабильных токенов игроков (по умолчанию = ADMIN_KEY)
+    PORT            — порт (по умолчанию 8000)
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import secrets
 import socket
 import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 GAME_DIR = Path(__file__).resolve().parent
 LOCK = threading.Lock()
-ADMIN_KEY = os.environ.get('ADMIN_KEY', '').strip()
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "").strip()
+TOKEN_SECRET = os.environ.get("TOKEN_SECRET", "").strip() or ADMIN_KEY
 
 PARTICIPANTS = [
     {"id": "lesha", "name": "Лёша"},
@@ -41,18 +45,54 @@ PARTICIPANTS = [
 ]
 BY_ID = {p["id"]: p["name"] for p in PARTICIPANTS}
 
+
+def build_tokens() -> dict:
+    """Токены игроков: стабильные от секрета или сохранённые локально в .tokens.json."""
+    if TOKEN_SECRET:
+        out = {}
+        for p in PARTICIPANTS:
+            digest = hashlib.sha256(f"{TOKEN_SECRET}:{p['id']}".encode()).hexdigest()[:6]
+            out[p["id"]] = f"{p['id']}-{digest}"
+        return out
+
+    path = GAME_DIR / ".tokens.json"
+    data = {}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except Exception:
+            data = {}
+    changed = False
+    for p in PARTICIPANTS:
+        tok = data.get(p["id"])
+        if not isinstance(tok, str) or not tok.strip():
+            data[p["id"]] = f"{p['id']}-{secrets.token_hex(3)}"
+            changed = True
+    if changed:
+        try:
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    return {p["id"]: data[p["id"]] for p in PARTICIPANTS}
+
+
+TOKENS = build_tokens()
+TOKEN_TO_ID = {tok: pid for pid, tok in TOKENS.items()}
+
 STATE = {
     "round": None,
-    "label": None,          # подпись вопроса, например "Тестовая модель · 100"
-    "question": None,       # {"text": "...", "category": "...", "value": 100}
-    "answer": None,         # {"text": "...", "fact": "...", "meme": "..."}
-    "revealed": False,      # показан ли правильный ответ игрокам
-    "winner": None,         # id игрока, например "lesha"
-    "winner_name": None,    # имя игрока, например "Лёша"
+    "label": None,
+    "question": None,
+    "answer": None,
+    "revealed": False,
+    "winner": None,
+    "winner_name": None,
     "winner_time": None,
-    "blocked": [],          # id игроков, которые уже ответили неверно в этом вопросе
-    "scores": {},           # {"lesha": 300, ...}
-    "board": None,          # снимок текущей доски для игроков
+    "blocked": [],
+    "scores": {},
+    "board": None,
 }
 
 
@@ -90,15 +130,18 @@ class Handler(SimpleHTTPRequestHandler):
         with LOCK:
             return dict(STATE)
 
+    def _query(self, name):
+        return (parse_qs(urlparse(self.path).query).get(name) or [""])[0].strip()
+
     def _is_admin(self):
         if not ADMIN_KEY:
             return True
-        key = (self.headers.get("X-Admin-Key") or "").strip()
-        if not key:
-            # на случай ручного открытия в браузере
-            from urllib.parse import urlparse, parse_qs
-            key = (parse_qs(urlparse(self.path).query).get("key") or [""])[0].strip()
+        key = (self.headers.get("X-Admin-Key") or "").strip() or self._query("key")
         return key == ADMIN_KEY
+
+    def _player_id_from_token(self):
+        tok = (self.headers.get("X-Player-Token") or "").strip() or self._query("token")
+        return TOKEN_TO_ID.get(tok)
 
     def _origin(self):
         proto = self.headers.get("X-Forwarded-Proto") or "http"
@@ -107,36 +150,61 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+
         if path == "/health":
             self._json({"ok": True})
             return
-        if path == "/api/state":
-            self._json(self._state())
-            return
+
         if path == "/api/admin/check":
             if self._is_admin():
                 self._json({"ok": True})
             else:
                 self._json({"ok": False, "error": "admin key required"}, status=401)
             return
-        if path == "/api/participants":
+
+        if path == "/api/admin/links":
+            if not self._is_admin():
+                self._json({"error": "admin key required"}, status=403)
+                return
             origin = self._origin()
             self._json({
+                "login_url": f"{origin}/",
                 "participants": [
-                    {**p, "url": f"{origin}/b/{p['id']}"} for p in PARTICIPANTS
-                ]
+                    {
+                        "id": p["id"],
+                        "name": p["name"],
+                        "token": TOKENS[p["id"]],
+                        "url": f"{origin}/",
+                        "play_url": f"{origin}/play",
+                    }
+                    for p in PARTICIPANTS
+                ],
             })
             return
-        if path in ("/", "/index.html"):
+
+        if path == "/api/me":
+            pid = self._player_id_from_token()
+            if not pid:
+                self._json({"error": "token required"}, status=401)
+                return
+            self._json({"id": pid, "name": BY_ID[pid]})
+            return
+
+        if path == "/api/state":
+            if not (self._is_admin() or self._player_id_from_token()):
+                self._json({"error": "auth required"}, status=401)
+                return
+            self._json(self._state())
+            return
+
+        if path in ("/", "/index.html", "/login") or path.startswith("/b/"):
             self.path = "/lobby.html"
+        elif path in ("/play", "/buzzer"):
+            self.path = "/buzzer.html"
         elif path == "/admin":
             self.path = "/index.html"
-        elif path == "/links":
+        elif path in ("/links", "/links.html"):
             self.path = "/links.html"
-        elif path == "/buzzer":
-            self.path = "/buzzer.html"
-        elif path.startswith("/b/"):
-            self.path = "/buzzer.html"
         super().do_GET()
 
     def do_POST(self):
@@ -148,6 +216,16 @@ class Handler(SimpleHTTPRequestHandler):
             data = {}
 
         path = self.path.split("?")[0]
+
+        if path == "/api/auth":
+            token = str(data.get("token") or "").strip()
+            pid = TOKEN_TO_ID.get(token)
+            if pid:
+                self._json({"ok": True, "id": pid, "name": BY_ID[pid]})
+            else:
+                self._json({"ok": False, "error": "Неверный токен"}, status=401)
+            return
+
         host_paths = {"/api/round", "/api/reveal", "/api/scores", "/api/board", "/api/block", "/api/reopen"}
         if path in host_paths and not self._is_admin():
             self._json({"error": "admin key required"}, status=403)
@@ -227,7 +305,14 @@ class Handler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/buzz":
-            user_id = str(data.get("user") or data.get("team") or "")
+            player_id = self._player_id_from_token()
+            user_id = player_id
+            if not user_id and self._is_admin():
+                # ручное нажатие ведущим в админке
+                user_id = str(data.get("user") or "")
+            if not player_id and not self._is_admin():
+                self._json({"error": "token required"}, status=401)
+                return
             round_id = data.get("round")
             with LOCK:
                 if (STATE["round"] is not None and round_id == STATE["round"]
@@ -269,19 +354,14 @@ def main() -> int:
 
     server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
     public = (os.environ.get("RENDER_EXTERNAL_URL") or "").rstrip("/")
-    if public:
-        base = public
-    else:
-        base = f"http://{get_local_ip()}:{args.port}"
+    base = public if public else f"http://{get_local_ip()}:{args.port}"
     print("=" * 60)
     print("  Своя игра · Wibes QA Regress · Итоги 2026")
     print("=" * 60)
-    print(f"  Админка/игра:    {base}/admin")
-    print(f"  Экран игрока:    {base}/")
-    print(f"  Ссылки игрокам:  {base}/links")
-    print("  Именные баззеры:")
-    for p in PARTICIPANTS:
-        print(f"    {p['name']:<7} {base}/b/{p['id']}")
+    print(f"  Вход игрока:     {base}/")
+    print(f"  Экран игрока:    {base}/play")
+    print(f"  Админка:         {base}/admin")
+    print(f"  Токены и ссылки: {base}/links")
     print(f"  Локально:        http://localhost:{args.port}/")
     if ADMIN_KEY:
         print("  Защита админки:  включена (код из ADMIN_KEY)")

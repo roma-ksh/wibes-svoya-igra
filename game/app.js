@@ -1139,5 +1139,8 @@
   ensureAdminKey().then(() => {
     renderAll();
     if (isRoundComplete(currentRound())) showBreakScreen('roundComplete');
+    if (isHttp) {
+      setInterval(() => { syncBoard(); syncScores(); }, 5000);
+    }
   });
 })();

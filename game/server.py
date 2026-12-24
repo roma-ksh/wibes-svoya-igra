@@ -81,6 +81,8 @@ def build_tokens() -> dict:
 TOKENS = build_tokens()
 TOKEN_TO_ID = {tok: pid for pid, tok in TOKENS.items()}
 
+STATE_FILE = Path(os.environ.get("STATE_FILE") or (GAME_DIR / "data" / "state.json"))
+
 STATE = {
     "round": None,
     "label": None,
@@ -94,6 +96,35 @@ STATE = {
     "scores": {},
     "board": None,
 }
+
+
+def _load_state_file():
+    if not STATE_FILE.exists():
+        return
+    try:
+        data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            with LOCK:
+                for key in STATE:
+                    if key in data:
+                        STATE[key] = data[key]
+    except Exception:
+        pass
+
+
+def save_state():
+    with LOCK:
+        snap = dict(STATE)
+    try:
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = STATE_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, STATE_FILE)
+    except Exception:
+        pass
+
+
+_load_state_file()
 
 
 def get_local_ip() -> str:
@@ -273,6 +304,7 @@ class Handler(SimpleHTTPRequestHandler):
                     STATE["winner_name"] = None
                     STATE["winner_time"] = None
                     STATE["blocked"] = []
+            save_state()
             self._json(self._state())
             return
 
@@ -289,6 +321,7 @@ class Handler(SimpleHTTPRequestHandler):
                             "fact": str(answer.get("fact") or ""),
                             "meme": str(answer.get("meme") or ""),
                         }
+            save_state()
             self._json(self._state())
             return
 
@@ -297,6 +330,7 @@ class Handler(SimpleHTTPRequestHandler):
             with LOCK:
                 if isinstance(board, dict):
                     STATE["board"] = board
+            save_state()
             self._json(self._state())
             return
 
@@ -311,6 +345,7 @@ class Handler(SimpleHTTPRequestHandler):
                         except (TypeError, ValueError):
                             pass
                     STATE["scores"] = cleaned
+            save_state()
             self._json(self._state())
             return
 
@@ -331,6 +366,7 @@ class Handler(SimpleHTTPRequestHandler):
                     STATE["winner"] = user_id
                     STATE["winner_name"] = BY_ID[user_id]
                     STATE["winner_time"] = time.time()
+            save_state()
             self._json(self._state())
             return
 
@@ -341,6 +377,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if STATE["round"] is not None and round_id == STATE["round"] and user_id in BY_ID:
                     if user_id not in STATE["blocked"]:
                         STATE["blocked"].append(user_id)
+            save_state()
             self._json(self._state())
             return
 
@@ -351,6 +388,7 @@ class Handler(SimpleHTTPRequestHandler):
                     STATE["winner"] = None
                     STATE["winner_name"] = None
                     STATE["winner_time"] = None
+            save_state()
             self._json(self._state())
             return
 

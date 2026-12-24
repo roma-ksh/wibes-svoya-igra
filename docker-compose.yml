@@ -9,3 +9,5 @@ services:
       - PORT=8000
     ports:
       - "80:8000"
+    volumes:
+      - ./data:/app/data

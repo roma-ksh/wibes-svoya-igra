@@ -73,10 +73,10 @@
     <div class="brand"><span>✳</span><span>wibes</span></div>
     <div class="sub">qa regress · своя игра 2026</div>
     <h1>Вход в игру</h1>
-    <p>Введи токен, который прислал ведущий. После входа откроется твоя страница с доской, вопросом и кнопкой «ОТВЕТ».</p>
+    <p>Введи свой токен. Игрок попадёт на страницу с доской, вопросом и кнопкой «ОТВЕТ». Ведущий вводит свой токен — и попадает в админку.</p>
 
     <div class="login-card">
-      <label for="tokenInput">Твой токен</label>
+      <label for="tokenInput">Токен</label>
       <input id="tokenInput" type="text" placeholder="например, lesha-a1b2c3" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
       <button class="btn" id="loginBtn" type="button">Войти</button>
       <div class="error" id="error"></div>
@@ -119,6 +119,11 @@
             errorEl.textContent = data.error || 'Неверный токен';
             btn.disabled = false;
             input.select();
+            return;
+          }
+          if (data.role === 'admin') {
+            try { localStorage.setItem('wibes-admin-key', token); } catch (e) {}
+            location.href = '/admin';
             return;
           }
           localStorage.setItem(KEY, token);

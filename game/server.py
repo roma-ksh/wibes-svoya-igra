@@ -224,9 +224,12 @@ class Handler(SimpleHTTPRequestHandler):
 
         if path == "/api/auth":
             token = str(data.get("token") or "").strip()
+            if ADMIN_KEY and token == ADMIN_KEY:
+                self._json({"ok": True, "role": "admin", "name": "Ведущий"})
+                return
             pid = TOKEN_TO_ID.get(token)
             if pid:
-                self._json({"ok": True, "id": pid, "name": BY_ID[pid]})
+                self._json({"ok": True, "role": "player", "id": pid, "name": BY_ID[pid]})
             else:
                 self._json({"ok": False, "error": "Неверный токен"}, status=401)
             return

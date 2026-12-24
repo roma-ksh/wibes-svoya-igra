@@ -87,8 +87,8 @@
     <p>Отправь каждому его токен. Игрок открывает общую ссылку, вводит токен и попадает на свою страницу с доской и кнопкой «ОТВЕТ».</p>
 
     <div class="auth-card" id="authCard" hidden>
-      <label for="adminKeyInput">Код ведущего</label>
-      <input id="adminKeyInput" type="password" placeholder="ADMIN_KEY" autocomplete="off">
+      <label for="adminKeyInput">Токен ведущего</label>
+      <input id="adminKeyInput" type="password" placeholder="токен ведущего" autocomplete="off">
       <button class="btn primary" id="adminKeyBtn" type="button" style="margin-top:10px;padding:10px 14px;font-size:13px">Показать токены</button>
       <div class="error" id="authError"></div>
     </div>
@@ -172,7 +172,7 @@
 
       adminKeyBtn.addEventListener('click', () => {
         adminKey = adminKeyInput.value.trim();
-        if (!adminKey) { authError.textContent = 'Введи код ведущего'; return; }
+        if (!adminKey) { authError.textContent = 'Введи токен ведущего'; return; }
         try { localStorage.setItem(KEY, adminKey); } catch (e) {}
         load();
       });

@@ -204,14 +204,14 @@
     if (!isHttp) return;
     if (await checkAdminKey()) return;
     while (true) {
-      const entered = (prompt('Введите код ведущего (ADMIN_KEY):') || '').trim();
+      const entered = (prompt('Введите токен ведущего:') || '').trim();
       if (!entered) return;
       adminKey = entered;
       if (await checkAdminKey()) {
         try { localStorage.setItem('wibes-admin-key', adminKey); } catch (e) {}
         return;
       }
-      alert('Неверный код ведущего');
+      alert('Неверный токен ведущего');
     }
   }
 

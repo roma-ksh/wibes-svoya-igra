@@ -260,11 +260,6 @@
       <div>
         <span class="round-kicker" id="roundLabel">Раунд</span>
         <div class="round-name" id="roundName">…</div>
-        <div class="round-sub" id="roundSub"></div>
-      </div>
-      <div class="round-progress">
-        <span id="roundProgress">0 / 25</span>
-        <div class="round-track"><i id="roundProgressBar"></i></div>
       </div>
     </section>
 
@@ -307,8 +302,7 @@
       const $ = (id) => document.getElementById(id);
       const meName = $('meName'), meScore = $('meScore');
       const scoreboard = $('scoreboard');
-      const roundLabel = $('roundLabel'), roundName = $('roundName'), roundSub = $('roundSub');
-      const roundProgress = $('roundProgress'), roundProgressBar = $('roundProgressBar');
+      const roundLabel = $('roundLabel'), roundName = $('roundName');
       const boardEl = $('board');
       const qModal = $('qModal'), qKicker = $('qKicker'), qValue = $('qValue'), qText = $('qText');
       const qStatus = $('qStatus'), qAnswerBtn = $('qAnswerBtn');
@@ -386,9 +380,6 @@
 
         roundLabel.textContent = `Раунд ${(b.roundIndex || 0) + 1} / ${b.roundCount || 1}`;
         roundName.textContent = b.roundName || 'Раунд';
-        roundSub.textContent = b.roundSubtitle || '';
-        roundProgress.textContent = `${opened} / ${total}`;
-        roundProgressBar.style.width = total ? `${(opened / total) * 100}%` : '0%';
       };
 
       const renderModal = () => {

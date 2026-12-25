@@ -31,6 +31,11 @@
     return out;
   }
 
+  function hasQuestion(item) {
+    if (!item) return false;
+    return Boolean(String(item.q || '').trim() || String(item.image || '').trim());
+  }
+
   function normalizeContent(raw) {
     if (!raw || !Array.isArray(raw.rounds) || !raw.rounds.length) {
       throw new Error('Нет раундов');
@@ -242,7 +247,7 @@
           return {
             value,
             opened: state.opened.includes(key),
-            empty: !String(item.q || '').trim(),
+            empty: !hasQuestion(item),
           };
         }),
       })),
@@ -268,7 +273,7 @@
     (round.categories || []).forEach((cat) => {
       VALUES.forEach((value) => {
         const item = cat.questions[value];
-        if (item && item.q.trim()) {
+        if (hasQuestion(item)) {
           list.push({ round, cat, value, item, key: cellKey(round.id, cat.id, value) });
         }
       });
@@ -382,7 +387,7 @@
         const item = cat.questions[value] || { q: '' };
         const key = cellKey(round.id, cat.id, value);
         const isOpened = state.opened.includes(key);
-        const isEmpty = !String(item.q || '').trim();
+        const isEmpty = !hasQuestion(item);
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.className = 'cell';
@@ -557,13 +562,14 @@
   /* ---------- Модалка вопроса ---------- */
   function openQuestion(round, cat, value) {
     const item = cat.questions[value];
-    if (!item || !item.q.trim()) return;
+    if (!hasQuestion(item)) return;
     currentQuestion = { round, cat, value, item };
 
     modalCat.textContent = `${round.name} · ${cat.title}`;
     modalCat.style.color = cat.color;
     modalValue.textContent = `${value}`;
-    modalQuestion.textContent = item.q;
+    modalQuestion.textContent = item.q || '';
+    modalQuestion.hidden = !String(item.q || '').trim();
     if (item.image) {
       modalImage.src = item.image;
       modalImageWrap.hidden = false;
@@ -882,7 +888,7 @@
       <div class="admin-q">
         <div class="admin-q-value">${value}</div>
         <label>Вопрос
-          <textarea rows="2" data-cat-id="${escapeAttr(cat.id)}" data-value="${value}" data-q-field="q">${escapeHtml(item.q)}</textarea>
+          <textarea rows="2" placeholder="Можно оставить пустым, если есть картинка" data-cat-id="${escapeAttr(cat.id)}" data-value="${value}" data-q-field="q">${escapeHtml(item.q)}</textarea>
         </label>
         <label>Ответ
           <textarea rows="2" data-cat-id="${escapeAttr(cat.id)}" data-value="${value}" data-q-field="a">${escapeHtml(item.a)}</textarea>

@@ -457,6 +457,8 @@
         roundName.textContent = b.roundName || 'Раунд';
       };
 
+      const hasQuestion = (q) => Boolean(q && ((q.text && q.text.trim()) || (q.image && q.image.trim())));
+
       const renderBreak = () => {
         const b = state.break;
         if (!b || !b.active) {
@@ -486,7 +488,7 @@
         }
         const active = Boolean(state.round);
         const q = state.question;
-        if (!(active && q && q.text)) {
+        if (!(active && hasQuestion(q))) {
           qModal.hidden = true;
           return;
         }
@@ -498,7 +500,8 @@
         const roundTitle = (state.board && state.board.roundName) || 'Раунд';
         qKicker.textContent = `${roundTitle} · ${q.category || 'Вопрос'}`;
         qValue.textContent = q.value != null ? String(q.value) : '';
-        qText.textContent = q.text;
+        qText.textContent = q.text || '';
+        qText.hidden = !String(q.text || '').trim();
         if (q.image) {
           qImage.src = q.image;
           qImageWrap.hidden = false;
@@ -549,7 +552,7 @@
         renderBreak();
         renderModal();
         const breakActive = Boolean(state.break && state.break.active);
-        const qActive = Boolean(state.round && state.question && state.question.text);
+        const qActive = Boolean(state.round && hasQuestion(state.question));
         document.body.classList.toggle('modal-open', breakActive || qActive);
       };
 

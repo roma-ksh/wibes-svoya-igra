@@ -25,6 +25,7 @@
         a: String(src.a || ''),
         fact: String(src.fact || ''),
         meme: String(src.meme || ''),
+        image: String(src.image || ''),
       };
     });
     return out;
@@ -115,6 +116,8 @@
   const modalCat = document.getElementById('modalCat');
   const modalValue = document.getElementById('modalValue');
   const modalQuestion = document.getElementById('modalQuestion');
+  const modalImageWrap = document.getElementById('modalImageWrap');
+  const modalImage = document.getElementById('modalImage');
   const modalAnswer = document.getElementById('modalAnswer');
   const answerMain = document.getElementById('answerMain');
   const awardValue = document.getElementById('awardValue');
@@ -561,6 +564,13 @@
     modalCat.style.color = cat.color;
     modalValue.textContent = `${value}`;
     modalQuestion.textContent = item.q;
+    if (item.image) {
+      modalImage.src = item.image;
+      modalImageWrap.hidden = false;
+    } else {
+      modalImage.removeAttribute('src');
+      modalImageWrap.hidden = true;
+    }
     answerMain.textContent = item.a || '—';
     awardValue.textContent = String(value);
     modalAnswer.hidden = false;
@@ -576,7 +586,7 @@
       hostPost('/api/round', {
         round: buzzRound,
         label: `${cat.title} · ${value}`,
-        question: { text: item.q, category: cat.title, value },
+        question: { text: item.q, category: cat.title, value, image: item.image || '' },
       });
       syncScores();
       startBuzzSync(buzzRound);
@@ -864,7 +874,10 @@
   }
 
   function renderAdminQuestion(cat, value) {
-    const item = cat.questions[value] || { q: '', a: '', fact: '', meme: '' };
+    const item = cat.questions[value] || { q: '', a: '', image: '' };
+    const preview = item.image
+      ? `<img src="${escapeAttr(item.image)}" alt="">`
+      : '<span>нет картинки</span>';
     return `
       <div class="admin-q">
         <div class="admin-q-value">${value}</div>
@@ -874,9 +887,52 @@
         <label>Ответ
           <textarea rows="2" data-cat-id="${escapeAttr(cat.id)}" data-value="${value}" data-q-field="a">${escapeHtml(item.a)}</textarea>
         </label>
-
+        <div class="admin-q-image">
+          <div class="admin-image-label">Картинка к вопросу</div>
+          <div class="admin-image-controls">
+            <input type="file" accept="image/*" data-image-upload data-cat-id="${escapeAttr(cat.id)}" data-value="${value}">
+            <button type="button" class="btn btn-ghost danger" data-action="del-image" data-cat-id="${escapeAttr(cat.id)}" data-value="${value}">Убрать картинку</button>
+          </div>
+          <div class="admin-image-preview" data-image-preview>${preview}</div>
+        </div>
       </div>
     `;
+  }
+
+  function resizeImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const maxSide = 1200;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#0a0d0c';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(objUrl);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        } catch (err) {
+          URL.revokeObjectURL(objUrl);
+          reject(err);
+        }
+      };
+      img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('не удалось прочитать изображение')); };
+      img.src = objUrl;
+    });
+  }
+
+  function updateAdminImagePreview(catId, value, url) {
+    const input = adminEditor.querySelector(`[data-image-upload][data-cat-id="${cssEscape(catId)}"][data-value="${value}"]`);
+    const q = input && input.closest('.admin-q');
+    const box = q && q.querySelector('[data-image-preview]');
+    if (box) box.innerHTML = url ? `<img src="${escapeAttr(url)}" alt="">` : '<span>нет картинки</span>';
   }
 
   function escapeAttr(str) {
@@ -924,12 +980,57 @@
     }
   });
 
+  adminEditor.addEventListener('change', async (e) => {
+    const input = e.target.closest('[data-image-upload]');
+    if (!input || !input.files || !input.files[0]) return;
+    const catId = input.dataset.catId;
+    const val = input.dataset.value;
+    const cat = findCat(catId);
+    if (!cat) return;
+    const item = cat.questions[val];
+    if (!item) return;
+    try {
+      input.disabled = true;
+      const dataUrl = await resizeImageFile(input.files[0]);
+      let url = dataUrl;
+      if (isHttp) {
+        const r = await fetch('/api/upload-image', {
+          method: 'POST',
+          headers: adminHeaders(),
+          body: JSON.stringify({ data: dataUrl }),
+        });
+        if (!r.ok) throw new Error(`сервер ответил ${r.status}`);
+        const data = await r.json();
+        url = data.url;
+      }
+      item.image = url;
+      saveContentNow();
+      updateAdminImagePreview(catId, val, url);
+    } catch (err) {
+      alert('Не удалось загрузить картинку: ' + err.message);
+    } finally {
+      input.disabled = false;
+      input.value = '';
+    }
+  });
+
   adminEditor.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const round = content.rounds[adminRoundIndex];
     if (!round) return;
     const action = btn.dataset.action;
+    if (action === 'del-image') {
+      const cat = findCat(btn.dataset.catId);
+      if (!cat) return;
+      const val = btn.dataset.value;
+      const item = cat.questions[val];
+      if (!item) return;
+      item.image = '';
+      saveContentNow();
+      updateAdminImagePreview(btn.dataset.catId, val, '');
+      return;
+    }
     if (action === 'add-cat') {
       round.categories.push(makeBlankCategory());
       saveContentNow();

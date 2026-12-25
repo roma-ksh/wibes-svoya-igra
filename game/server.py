@@ -82,6 +82,7 @@ TOKENS = build_tokens()
 TOKEN_TO_ID = {tok: pid for pid, tok in TOKENS.items()}
 
 STATE_FILE = Path(os.environ.get("STATE_FILE") or (GAME_DIR / "data" / "state.json"))
+IMAGES_DIR = STATE_FILE.parent / "images"
 
 STATE = {
     "round": None,
@@ -190,6 +191,27 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
 
+        if path.startswith("/img/"):
+            name = path[len("/img/"):]
+            import re
+            if not re.match(r"^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif)$", name):
+                self._json({"error": "not found"}, status=404)
+                return
+            fp = IMAGES_DIR / name
+            if not fp.exists():
+                self._json({"error": "not found"}, status=404)
+                return
+            ext = name.rsplit(".", 1)[1].lower()
+            ctype = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif"}.get(ext, "application/octet-stream")
+            data = fp.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "public, max-age=3600")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         if path == "/health":
             self._json({"ok": True})
             return
@@ -268,9 +290,31 @@ class Handler(SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "Неверный токен"}, status=401)
             return
 
-        host_paths = {"/api/round", "/api/reveal", "/api/scores", "/api/board", "/api/block", "/api/reopen", "/api/break"}
+        host_paths = {"/api/round", "/api/reveal", "/api/scores", "/api/board", "/api/block", "/api/reopen", "/api/break", "/api/upload-image"}
         if path in host_paths and not self._is_admin():
             self._json({"error": "admin key required"}, status=403)
+            return
+
+        if path == "/api/upload-image":
+            data_url = str(data.get("data") or "")
+            import base64, re
+            m = re.match(r"^data:image/(png|jpe?g|webp|gif);base64,(.+)$", data_url, re.S)
+            if not m:
+                self._json({"error": "invalid image"}, status=400)
+                return
+            if len(data_url) > 6_000_000:
+                self._json({"error": "image too large"}, status=413)
+                return
+            ext = {"jpeg": "jpg", "jpg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}[m.group(1).lower()]
+            try:
+                raw = base64.b64decode(m.group(2))
+            except Exception:
+                self._json({"error": "invalid base64"}, status=400)
+                return
+            IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+            name = f"{secrets.token_hex(8)}.{ext}"
+            (IMAGES_DIR / name).write_bytes(raw)
+            self._json({"url": f"/img/{name}"})
             return
 
         if path == "/api/break":
@@ -311,6 +355,7 @@ class Handler(SimpleHTTPRequestHandler):
                             "text": str(question.get("text") or ""),
                             "category": str(question.get("category") or ""),
                             "value": question.get("value"),
+                            "image": str(question.get("image") or ""),
                         }
                     else:
                         STATE["question"] = None

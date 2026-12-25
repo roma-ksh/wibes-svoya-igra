@@ -188,6 +188,19 @@
       font-weight: 600;
       margin-bottom: 24px;
     }
+
+    .q-image-wrap { margin: 0 0 16px; }
+    .q-image-wrap[hidden] { display: none; }
+    .q-image-wrap img {
+      display: block;
+      max-width: 100%;
+      max-height: 38svh;
+      margin: 0 auto;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      object-fit: contain;
+      background: rgba(0,0,0,.3);
+    }
     .q-status {
       min-height: 22px;
       margin-bottom: 10px;
@@ -326,6 +339,7 @@
         <span class="q-value" id="qValue"></span>
       </div>
       <div class="q-text" id="qText"></div>
+      <div class="q-image-wrap" id="qImageWrap" hidden><img id="qImage" alt=""></div>
       <div class="q-status" id="qStatus"></div>
       <button class="q-answer-btn" id="qAnswerBtn" type="button" disabled>ОТВЕТ</button>
       <div class="q-answer" id="qAnswerBox" hidden>
@@ -365,6 +379,7 @@
       const roundLabel = $('roundLabel'), roundName = $('roundName');
       const boardEl = $('board');
       const qModal = $('qModal'), qKicker = $('qKicker'), qValue = $('qValue'), qText = $('qText');
+      const qImageWrap = $('qImageWrap'), qImage = $('qImage');
       const qStatus = $('qStatus'), qAnswerBtn = $('qAnswerBtn');
       const qAnswerBox = $('qAnswerBox'), qAnswerMain = $('qAnswerMain');
       const breakScreen = $('breakScreen'), breakKicker = $('breakKicker'), breakTitle = $('breakTitle');
@@ -484,6 +499,13 @@
         qKicker.textContent = `${roundTitle} · ${q.category || 'Вопрос'}`;
         qValue.textContent = q.value != null ? String(q.value) : '';
         qText.textContent = q.text;
+        if (q.image) {
+          qImage.src = q.image;
+          qImageWrap.hidden = false;
+        } else {
+          qImage.removeAttribute('src');
+          qImageWrap.hidden = true;
+        }
 
         if (revealed && state.answer) {
           qAnswerBox.hidden = false;

@@ -708,3 +708,24 @@ h2, p { margin: 0; }
 .buzz-btn.tried { opacity: 0.28; }
 
 .buzz[hidden] { display: none; }
+
+
+/* Картинка к вопросу */
+.modal-image { margin: 0 0 18px; }
+.modal-image[hidden] { display: none; }
+.modal-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  object-fit: contain;
+  background: rgba(0,0,0,.3);
+}
+.admin-q-image { display: grid; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.admin-image-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.admin-image-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-image-controls input[type="file"] { font-size: 12px; color: #cbd4cf; }
+.admin-image-preview { min-height: 30px; color: var(--muted); font-size: 11px; }
+.admin-image-preview img { display: block; max-width: 260px; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); object-fit: contain; }

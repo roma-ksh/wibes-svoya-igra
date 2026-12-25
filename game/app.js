@@ -251,6 +251,11 @@
     hostPost('/api/board', { board: buildBoardPayload() });
   }
 
+  function syncBreak(payload) {
+    if (!isHttp) return;
+    hostPost('/api/break', { break: payload || { active: false } });
+  }
+
   /* ---------- Ключи и текущий раунд ---------- */
   const currentRound = () => content.rounds[state.currentRound] || content.rounds[0];
   const cellKey = (roundId, catId, value) => `${roundId}:${catId}:${value}`;
@@ -660,11 +665,22 @@
       }
     }
     breakScreen.hidden = false;
+    syncScores();
+    syncBreak({
+      active: true,
+      mode,
+      kicker: breakKicker.textContent,
+      title: breakTitle.textContent,
+      text: breakText.textContent,
+      isLast: mode === 'roundComplete' && state.currentRound >= content.rounds.length - 1,
+    });
   }
 
   function hideBreakScreen() {
+    const wasOpen = !breakScreen.hidden;
     breakScreen.hidden = true;
     breakMode = null;
+    if (wasOpen) syncBreak(null);
   }
 
   nextRoundBtn.addEventListener('click', () => {

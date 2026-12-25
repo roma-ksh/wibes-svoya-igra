@@ -95,6 +95,7 @@ STATE = {
     "blocked": [],
     "scores": {},
     "board": None,
+    "break": None,
 }
 
 
@@ -267,9 +268,27 @@ class Handler(SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "Неверный токен"}, status=401)
             return
 
-        host_paths = {"/api/round", "/api/reveal", "/api/scores", "/api/board", "/api/block", "/api/reopen"}
+        host_paths = {"/api/round", "/api/reveal", "/api/scores", "/api/board", "/api/block", "/api/reopen", "/api/break"}
         if path in host_paths and not self._is_admin():
             self._json({"error": "admin key required"}, status=403)
+            return
+
+        if path == "/api/break":
+            payload = data.get("break")
+            with LOCK:
+                if isinstance(payload, dict) and payload.get("active"):
+                    STATE["break"] = {
+                        "active": True,
+                        "mode": str(payload.get("mode") or "roundComplete"),
+                        "kicker": str(payload.get("kicker") or ""),
+                        "title": str(payload.get("title") or "Перерыв"),
+                        "text": str(payload.get("text") or ""),
+                        "isLast": bool(payload.get("isLast")),
+                    }
+                else:
+                    STATE["break"] = None
+            save_state()
+            self._json(self._state())
             return
 
         if path == "/api/round":

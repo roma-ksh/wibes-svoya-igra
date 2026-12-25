@@ -239,6 +239,60 @@
     .q-answer-block.meme { border-color: rgba(255,204,0,.22); background: rgba(255,204,0,.045); }
     .q-answer-block.meme .lbl { color: #ffcc00; }
     .q-answer-block.meme p { color: #e9e2c4; }
+
+    /* Экран перерыва / результатов — как у ведущего */
+    .break-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(3, 4, 4, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .break-screen[hidden] { display: none; }
+    .break-card {
+      width: min(720px, 100%);
+      max-height: calc(100svh - 44px);
+      overflow-y: auto;
+      padding: clamp(26px, 4vw, 48px);
+      border-radius: 30px;
+      border: 1px solid rgba(189, 229, 197, 0.22);
+      background:
+        radial-gradient(500px 300px at 50% 0%, rgba(143, 225, 166, 0.14), transparent 70%),
+        linear-gradient(160deg, #131a17, #0a0e0c);
+      box-shadow: 0 40px 120px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+    .break-kicker { display: inline-block; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: #bde5c5; margin-bottom: 14px; }
+    .break-card h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: clamp(46px, 7vw, 86px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+      font-weight: 600;
+      margin: 0 0 16px;
+    }
+    .break-card p { color: #b6c1bb; font-size: 16px; line-height: 1.5; max-width: 520px; margin: 0 auto 24px; }
+    .break-standings { display: grid; gap: 8px; max-width: 460px; margin: 0 auto 22px; text-align: left; }
+    .break-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 14px;
+    }
+    .break-row.lead { border-color: rgba(189, 229, 197, 0.38); background: rgba(189, 229, 197, 0.08); }
+    .break-place { width: 22px; color: #8d9892; font-family: "Space Grotesk", sans-serif; }
+    .break-name { flex: 1; font-weight: 600; }
+    .break-score { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 600; color: #bde5c5; }
+    .break-wait { color: #8d9892; font-size: 12px; letter-spacing: 0.04em; }
   </style>
 </head>
 <body>
@@ -280,6 +334,18 @@
     </div>
   </div>
 
+
+  <!-- Экран перерыва / результатов (как у ведущего, без кнопки) -->
+  <div class="break-screen" id="breakScreen" hidden>
+    <div class="break-card">
+      <span class="break-kicker" id="breakKicker"></span>
+      <h2 id="breakTitle">Перерыв</h2>
+      <p id="breakText"></p>
+      <div class="break-standings" id="breakStandings"></div>
+      <div class="break-wait">Ждём ведущего…</div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const COLORS = ['#bde5c5', '#00c3d0', '#ffcc00', '#ff2d55', '#34c759', '#a78bfa', '#ff9f43'];
@@ -301,9 +367,11 @@
       const qModal = $('qModal'), qKicker = $('qKicker'), qValue = $('qValue'), qText = $('qText');
       const qStatus = $('qStatus'), qAnswerBtn = $('qAnswerBtn');
       const qAnswerBox = $('qAnswerBox'), qAnswerMain = $('qAnswerMain');
+      const breakScreen = $('breakScreen'), breakKicker = $('breakKicker'), breakTitle = $('breakTitle');
+      const breakText = $('breakText'), breakStandings = $('breakStandings');
 
       let me = null;
-      let state = { round: null, label: null, question: null, answer: null, revealed: false, winner: null, winner_name: null, blocked: [], scores: {}, board: null, players: [] };
+      let state = { round: null, label: null, question: null, answer: null, revealed: false, winner: null, winner_name: null, blocked: [], scores: {}, board: null, players: [], break: null };
       let buzzing = false;
       let lastBoardJson = '';
       let lastPlayersJson = '';
@@ -374,16 +442,40 @@
         roundName.textContent = b.roundName || 'Раунд';
       };
 
+      const renderBreak = () => {
+        const b = state.break;
+        if (!b || !b.active) {
+          breakScreen.hidden = true;
+          return;
+        }
+        breakScreen.hidden = false;
+        breakKicker.textContent = b.kicker || '';
+        breakTitle.textContent = b.title || 'Перерыв';
+        breakText.textContent = b.text || '';
+        const players = Array.isArray(state.players) ? state.players : [];
+        const scores = state.scores || {};
+        const sorted = players.map((p) => ({ name: p.name, score: Number(scores[p.id]) || 0 }))
+          .sort((a, b2) => b2.score - a.score);
+        breakStandings.innerHTML = sorted.map((t, i) => `
+          <div class="break-row ${i === 0 && t.score > 0 ? 'lead' : ''}">
+            <span class="break-place">${i + 1}</span>
+            <span class="break-name">${esc(t.name)}</span>
+            <span class="break-score">${t.score}</span>
+          </div>`).join('');
+      };
+
       const renderModal = () => {
+        if (state.break && state.break.active) {
+          qModal.hidden = true;
+          return;
+        }
         const active = Boolean(state.round);
         const q = state.question;
         if (!(active && q && q.text)) {
           qModal.hidden = true;
-          document.body.classList.remove('modal-open');
           return;
         }
         qModal.hidden = false;
-        document.body.classList.add('modal-open');
 
         const winner = state.winner;
         const blocked = Array.isArray(state.blocked) && state.blocked.includes(me.id);
@@ -432,7 +524,11 @@
         meScore.textContent = String(score);
         renderScores();
         renderBoard();
+        renderBreak();
         renderModal();
+        const breakActive = Boolean(state.break && state.break.active);
+        const qActive = Boolean(state.round && state.question && state.question.text);
+        document.body.classList.toggle('modal-open', breakActive || qActive);
       };
 
       const poll = () => {

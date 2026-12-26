@@ -53,7 +53,8 @@ curl http://localhost/health
 - `game` — само приложение на внутреннем порту 8000 (наружу не опубликован);
 - `caddy` — reverse proxy на 80/443, сам получает и продлевает бесплатный сертификат Let's Encrypt по `Caddyfile`.
 
-Сайт доступен по `https://regress-svoyak.online/`, HTTP автоматически редиректит на HTTPS.
+Сайт доступен по `https://regress-svoyak.online/` (HTTP на домене автоматически редиректит на HTTPS).
+Старый адрес `http://81.26.185.244/` тоже продолжает работать как HTTP-запасной.
 Сертификаты и конфиг Caddy хранятся в docker-volume `caddy_data` / `caddy_config`.
 
 ## Автодеплой при пуше в GitHub

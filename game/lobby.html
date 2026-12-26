@@ -17,12 +17,8 @@
       -webkit-tap-highlight-color: transparent;
     }
     .wrap { max-width: 460px; margin: 0 auto; }
-    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand { display: flex; align-items: center; gap: 9px; margin-bottom: 34px; }
     .brand-logo { height: 30px; width: auto; display: block; }
-    .brand span:first-child { color: #bde5c5; }
-    .sub { color: #8d9892; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin: 5px 0 34px; }
-    h1 { font-family: "Space Grotesk", "Inter", sans-serif; font-size: clamp(36px, 9vw, 52px); line-height: .98; letter-spacing: -.05em; font-weight: 600; margin: 0 0 12px; }
-    p { color: #b6c1bb; font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
     .login-card {
       border-radius: 22px;
       border: 1px solid rgba(255,255,255,.1);
@@ -63,24 +59,18 @@
     .btn:active { transform: scale(.985); }
     .btn:disabled { opacity: .5; cursor: default; }
     .error { min-height: 20px; margin-top: 10px; color: #ff8a9b; font-size: 13px; text-align: center; }
-    .note { margin-top: 22px; color: #69736d; font-size: 12px; line-height: 1.5; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="brand"><img class="brand-logo" src="logo.svg" alt="wibes"></div>
-    <div class="sub">qa regress · своя игра 2026</div>
-    <h1>Вход в игру</h1>
-    <p>Введи свой токен. Игрок попадёт на страницу с доской, вопросом и кнопкой «ОТВЕТ». Ведущий вводит свой токен — и попадает в админку.</p>
 
     <div class="login-card">
       <label for="tokenInput">Токен</label>
-      <input id="tokenInput" type="text" placeholder="например, lesha-a1b2c3" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+      <input id="tokenInput" type="text" placeholder="Введите токен" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
       <button class="btn" id="loginBtn" type="button">Войти</button>
       <div class="error" id="error"></div>
     </div>
-
-    <div class="note">Токен личный — не пересылай его другим. Если токен потерялся, попроси у ведущего новый.</div>
   </div>
 
   <script>

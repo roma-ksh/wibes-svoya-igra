@@ -2,3 +2,8 @@ regress-svoyak.online {
 	encode zstd gzip
 	reverse_proxy game:8000
 }
+
+http://81.26.185.244 {
+	encode zstd gzip
+	reverse_proxy game:8000
+}

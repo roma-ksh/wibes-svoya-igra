@@ -25,14 +25,14 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             sudo docker compose up -d --build
-            for i in $(seq 1 30); do
-              if curl -fsS http://localhost/health >/dev/null 2>&1; then
+            for i in $(seq 1 60); do
+              if curl -fsS --resolve regress-svoyak.online:443:127.0.0.1 https://regress-svoyak.online/health >/dev/null 2>&1; then
                 echo "Health OK after ${i}s"
                 exit 0
               fi
               sleep 1
             done
             echo "Health check failed"
-            curl -fsS http://localhost/health
+            curl -fsS --resolve regress-svoyak.online:443:127.0.0.1 https://regress-svoyak.online/health
             exit 1
           '

@@ -24,12 +24,28 @@
       <span class="brand-sub">qa regress · своя игра 2026</span>
     </div>
     <div class="top-actions">
-      <a class="btn btn-ghost" id="linksBtn" href="/links.html" target="_blank" rel="noopener" hidden>Ссылки игрокам</a>
       <button class="btn btn-ghost" id="breakBtn" type="button">Перерыв</button>
       <button class="btn btn-ghost" id="adminBtn" type="button">Админка</button>
       <button class="btn btn-ghost" id="resetBtn" type="button">Сбросить игру</button>
     </div>
   </header>
+
+  <section class="room-bar" id="roomBar" hidden>
+    <div class="room-meta">
+      <span class="block-label">Комната</span>
+      <code class="room-code" id="roomCode">—</code>
+      <span class="room-status-pill" id="roomStatus">Настройка</span>
+    </div>
+    <div class="room-actions">
+      <button class="btn btn-primary" id="openGameBtn" type="button">Открыть для игроков</button>
+      <div class="room-link-box" id="roomLinkBox" hidden>
+        <code id="roomLink"></code>
+        <button class="btn btn-ghost" id="copyLinkBtn" type="button">Скопировать ссылку</button>
+      </div>
+      <button class="btn btn-ghost" id="pinSettingsBtn" type="button">PIN ведущего</button>
+      <button class="btn btn-ghost" id="newGameBtn" type="button">Новая игра</button>
+    </div>
+  </section>
 
   <main>
     <section class="scoreboard" id="scoreboard" aria-label="Счёт игроков"></section>
@@ -50,7 +66,7 @@
       <div class="board" id="board" aria-label="Игровое поле"></div>
     </section>
 
-    <p class="hint">Нажми на стоимость вопроса · <span>1–7</span> — кто первый поднял руку · <span>Enter</span> — показать ответ · <span>Esc</span> — закрыть</p>
+    <p class="hint">Нажми на стоимость вопроса · <span>1–7</span> — кто первый поднял руку · <span>Esc</span> — закрыть</p>
   </main>
 
   <!-- Модалка вопроса -->
@@ -111,7 +127,10 @@
           <span class="round-kicker">Админка</span>
           <h2 id="adminTitle">Вопросы и раунды</h2>
         </div>
-        <button class="modal-close" id="adminClose" type="button" aria-label="Закрыть">×</button>
+        <div class="admin-head-actions">
+          <button class="btn btn-primary" id="adminOpenBtn" type="button">Открыть для игроков</button>
+          <button class="modal-close" id="adminClose" type="button" aria-label="Закрыть">×</button>
+        </div>
       </div>
       <div class="admin-tabs">
         <button class="admin-tab-btn active" data-tab="rounds" type="button">Раунды и вопросы</button>
@@ -126,15 +145,15 @@
           </div>
         </div>
         <div class="admin-tab" id="tab-players" hidden>
-          <p class="admin-note">Список игроков для счёта. Имена можно менять — очки сохранятся.</p>
+          <p class="admin-note">Игроки подключаются по ссылке и вводят имя сами. Здесь — кто уже в игре и их счёт.</p>
           <div class="admin-players" id="adminPlayers"></div>
         </div>
         <div class="admin-tab" id="tab-import" hidden>
-          <p class="admin-note">Вопросы хранятся в браузере (localStorage). Экспорт сохранит все раунды в JSON — можно перенести на другой ноутбук или сделать бэкап.</p>
+          <p class="admin-note">Вопросы хранятся на сервере в вашей комнате и сохраняются автоматически. Экспорт сохранит все раунды в JSON — можно сделать бэкап.</p>
           <div class="admin-import-actions">
             <button class="btn btn-primary" id="exportBtn" type="button">Скачать JSON</button>
             <label class="btn btn-ghost file-btn">Загрузить JSON<input type="file" id="importFile" accept="application/json,.json" hidden></label>
-            <button class="btn btn-ghost danger" id="resetContentBtn" type="button">Сбросить вопросы к стандартным</button>
+            <button class="btn btn-ghost danger" id="resetContentBtn" type="button">Очистить все вопросы</button>
           </div>
           <div class="admin-msg" id="adminMsg" hidden></div>
         </div>
@@ -142,7 +161,25 @@
     </div>
   </div>
 
-  <script src="questions.js"></script>
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="pin-modal" id="pinModal" aria-hidden="true" hidden>
+    <div class="pin-backdrop" data-pin-close="1"></div>
+    <div class="pin-card" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+      <div class="modal-top">
+        <div class="modal-meta"><span class="block-label" id="pinTitle">PIN ведущего</span></div>
+        <button class="modal-close" id="pinClose" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <p class="pin-note" id="pinNote">PIN нужен, чтобы войти как ведущий с другого устройства. 4–6 цифр.</p>
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="new-password" placeholder="4–6 цифр">
+      <div class="error" id="pinError"></div>
+      <div class="pin-actions">
+        <button class="btn btn-primary" id="pinSaveBtn" type="button">Сохранить PIN</button>
+        <button class="btn btn-ghost" id="pinCancelBtn" type="button">Отмена</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

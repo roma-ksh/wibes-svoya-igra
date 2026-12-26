@@ -1,19 +1,11 @@
 /* Своя игра · Wibes QA Regress · Итоги 2026
-   Локальная игра на Mac: несколько раундов, экран перерыва, админка вопросов.
-   Всё хранится в localStorage браузера; сервер не нужен. */
+   Комнаты, cookie-сессии ведущего и игроков, контент хранится на сервере. */
 (() => {
-  const QUIZ_DEFAULT = window.QUIZ;
-  if (!QUIZ_DEFAULT) return;
-
-  const CONTENT_KEY = 'wibes-quiz-content-v1';
-  const STATE_KEY = 'wibes-regress-svoya-igra-2026-v3';
   const TEAM_COLORS = ['#bde5c5', '#00c3d0', '#ffcc00', '#ff2d55', '#34c759', '#a78bfa', '#ff9f43'];
   const VALUES = [100, 200, 300, 400, 500];
 
   const clone = (obj) => JSON.parse(JSON.stringify(obj));
   const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
-  let adminKey = '';
-  try { adminKey = localStorage.getItem('wibes-admin-key') || ''; } catch (e) {}
 
   /* ---------- Нормализация контента ---------- */
   function normalizeQuestions(qs) {
@@ -36,19 +28,22 @@
     return Boolean(String(item.q || '').trim() || String(item.image || '').trim());
   }
 
+  function blankContent() {
+    return {
+      title: 'Своя игра',
+      rounds: [{
+        id: `round-${Date.now()}`,
+        name: 'Раунд 1',
+        subtitle: '',
+        categories: [],
+      }],
+    };
+  }
+
   function normalizeContent(raw) {
-    if (!raw || !Array.isArray(raw.rounds) || !raw.rounds.length) {
-      throw new Error('Нет раундов');
-    }
-    const participants = Array.isArray(raw.participants) && raw.participants.length
-      ? raw.participants
-      : QUIZ_DEFAULT.participants;
+    if (!raw || !Array.isArray(raw.rounds) || !raw.rounds.length) return blankContent();
     return {
       title: String(raw.title || 'Своя игра'),
-      participants: participants.map((p, i) => ({
-        id: String(p.id || `player-${i + 1}`),
-        name: String(p.name || `Игрок ${i + 1}`),
-      })),
       rounds: raw.rounds.map((r, ri) => ({
         id: String(r.id || `round-${ri + 1}`),
         name: String(r.name || `Раунд ${ri + 1}`),
@@ -63,46 +58,14 @@
     };
   }
 
-  function loadContent() {
-    try {
-      const raw = localStorage.getItem(CONTENT_KEY);
-      if (raw) return normalizeContent(JSON.parse(raw));
-    } catch (e) { /* fallback */ }
-    return normalizeContent(clone(QUIZ_DEFAULT));
-  }
-
-  let content = loadContent();
+  let content = blankContent();
 
   function defaultState() {
-    return {
-      teams: content.participants.map((p) => ({ id: p.id, name: p.name, score: 0 })),
-      opened: [],
-      currentRound: 0,
-    };
+    return { teams: [], opened: [], currentRound: 0 };
   }
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STATE_KEY);
-      if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.teams) || !parsed.teams.length) return defaultState();
-      const teams = parsed.teams.map((t, i) => ({
-        id: String(t.id || (content.participants[i] && content.participants[i].id) || `player-${i + 1}`),
-        name: String(t.name || (content.participants[i] && content.participants[i].name) || `Игрок ${i + 1}`),
-        score: Number(t.score) || 0,
-      }));
-      return {
-        teams,
-        opened: Array.isArray(parsed.opened) ? parsed.opened.map(String) : [],
-        currentRound: Math.max(0, Math.min(content.rounds.length - 1, Number(parsed.currentRound) || 0)),
-      };
-    } catch (e) {
-      return defaultState();
-    }
-  }
-
-  let state = loadState();
+  let state = defaultState();
+  let serverRoom = null;
   let currentQuestion = null;
   let buzzIndex = null;
   let questionResolved = false;
@@ -113,6 +76,10 @@
   let breakMode = null;
   let adminRoundIndex = 0;
   let contentSaveTimer = null;
+  let pinForOpen = false;
+  let toastTimer = null;
+  let toastHideTimer = null;
+  let roomPollTimer = null;
 
   /* ---------- DOM ---------- */
   const board = document.getElementById('board');
@@ -152,34 +119,56 @@
   const adminPlayers = document.getElementById('adminPlayers');
   const adminMsg = document.getElementById('adminMsg');
   const adminClose = document.getElementById('adminClose');
-  const linksBtn = document.getElementById('linksBtn');
+  const adminOpenBtn = document.getElementById('adminOpenBtn');
+  const roomBar = document.getElementById('roomBar');
+  const roomCode = document.getElementById('roomCode');
+  const roomStatus = document.getElementById('roomStatus');
+  const openGameBtn = document.getElementById('openGameBtn');
+  const roomLinkBox = document.getElementById('roomLinkBox');
+  const roomLink = document.getElementById('roomLink');
+  const copyLinkBtn = document.getElementById('copyLinkBtn');
+  const pinSettingsBtn = document.getElementById('pinSettingsBtn');
+  const newGameBtn = document.getElementById('newGameBtn');
+  const toast = document.getElementById('toast');
+  const pinModal = document.getElementById('pinModal');
+  const pinInput = document.getElementById('pinInput');
+  const pinError = document.getElementById('pinError');
+  const pinSaveBtn = document.getElementById('pinSaveBtn');
+  const pinCancelBtn = document.getElementById('pinCancelBtn');
+  const pinClose = document.getElementById('pinClose');
+  const pinNote = document.getElementById('pinNote');
   const exportBtn = document.getElementById('exportBtn');
   const importFile = document.getElementById('importFile');
   const resetContentBtn = document.getElementById('resetContentBtn');
 
   /* ---------- Сохранение ---------- */
   function saveState() {
-    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    // состояние игры уезжает на сервер через syncBoard/syncScores
   }
 
   function saveContentNow() {
-    try { localStorage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch (e) { /* ignore */ }
+    clearTimeout(contentSaveTimer);
+    if (!isHttp || !serverRoom) return Promise.resolve();
+    return fetch('/api/admin/content', {
+      method: 'POST',
+      headers: adminHeaders(),
+      body: JSON.stringify({ content }),
+      keepalive: true,
+    }).catch(() => {});
   }
 
   function saveContentDebounced() {
     clearTimeout(contentSaveTimer);
-    contentSaveTimer = setTimeout(saveContentNow, 250);
+    contentSaveTimer = setTimeout(() => { saveContentNow(); }, 450);
   }
 
   function saveAll() {
-    saveState();
     saveContentNow();
   }
 
   function adminHeaders(extra) {
     return {
       'Content-Type': 'application/json',
-      ...(adminKey ? { 'X-Admin-Key': adminKey } : {}),
       ...(extra || {}),
     };
   }
@@ -190,37 +179,10 @@
       method: 'POST',
       headers: adminHeaders(),
       body: JSON.stringify(body),
+    }).then((r) => {
+      if (r.status === 401) location.href = '/';
+      return r;
     }).catch(() => {});
-  }
-
-  async function checkAdminKey() {
-    if (!isHttp) return true;
-    try {
-      const r = await fetch('/api/admin/check', { headers: adminHeaderOnly() });
-      if (r.status === 404) return true; // старый сервер без защиты
-      return r.ok;
-    } catch (e) {
-      return true;
-    }
-  }
-
-  function adminHeaderOnly() {
-    return adminKey ? { 'X-Admin-Key': adminKey } : {};
-  }
-
-  async function ensureAdminKey() {
-    if (!isHttp) return;
-    if (await checkAdminKey()) return;
-    while (true) {
-      const entered = (prompt('Введите токен ведущего:') || '').trim();
-      if (!entered) return;
-      adminKey = entered;
-      if (await checkAdminKey()) {
-        try { localStorage.setItem('wibes-admin-key', adminKey); } catch (e) {}
-        return;
-      }
-      alert('Неверный токен ведущего');
-    }
   }
 
   function syncScores() {
@@ -256,7 +218,10 @@
 
   function syncBoard() {
     if (!isHttp) return;
-    hostPost('/api/board', { board: buildBoardPayload() });
+    hostPost('/api/board', {
+      board: buildBoardPayload(),
+      hostState: { opened: state.opened.slice(), currentRound: state.currentRound },
+    });
   }
 
   function syncBreak(payload) {
@@ -305,14 +270,10 @@
       const input = document.createElement('input');
       input.className = 'team-name';
       input.value = team.name;
+      input.readOnly = true;
+      input.tabIndex = -1;
       input.setAttribute('aria-label', `Имя игрока ${i + 1}`);
-      input.addEventListener('input', () => {
-        const name = input.value.trim() || `Игрок ${i + 1}`;
-        state.teams[i].name = name;
-        if (content.participants[i] && content.participants[i].id === team.id) content.participants[i].name = name;
-        saveAll();
-        if (modal.classList.contains('open')) renderBuzzButtons();
-      });
+      input.title = team.name;
 
       const score = document.createElement('div');
       score.className = 'team-score';
@@ -342,18 +303,27 @@
     syncScores();
   }
 
-  function syncTeamsWithParticipants() {
-    const byId = new Map(state.teams.map((t) => [t.id, t]));
-    state.teams = content.participants.map((p, i) => {
-      const existing = byId.get(p.id);
+  function applyServerPlayers(players, scores) {
+    const list = Array.isArray(players) ? players : [];
+    const cur = new Map(state.teams.map((t) => [t.id, t]));
+    const sc = scores && typeof scores === 'object' ? scores : {};
+    const next = list.map((p) => {
+      const id = String(p.id);
+      const existing = cur.get(id);
       return {
-        id: p.id,
-        name: p.name,
-        score: existing ? existing.score : 0,
+        id,
+        name: String(p.name || 'Игрок'),
+        score: existing ? existing.score : (Number(sc[id]) || 0),
       };
     });
-    saveState();
+    if (JSON.stringify(next) === JSON.stringify(state.teams)) return;
+    state.teams = next;
     renderTeams();
+    if (adminModal.classList.contains('open')) renderAdminPlayers();
+    if (modal.classList.contains('open')) {
+      renderBuzzButtons();
+      renderAwardTeams();
+    }
   }
 
   /* ---------- Раунд и поле ---------- */
@@ -373,6 +343,13 @@
     board.innerHTML = '';
     const cats = round.categories || [];
     board.style.setProperty('--cols', String(Math.max(1, cats.length)));
+    if (!cats.length) {
+      const empty = document.createElement('div');
+      empty.className = 'board-empty';
+      empty.textContent = 'Добавьте темы и вопросы в админке';
+      board.append(empty);
+      return;
+    }
 
     cats.forEach((cat) => {
       const head = document.createElement('div');
@@ -492,7 +469,7 @@
     stopBuzzSync();
     if (!isHttp) return;
     const poll = () => {
-      fetch(`/api/state?round=${encodeURIComponent(round)}`, { headers: adminHeaderOnly() })
+      fetch(`/api/state?round=${encodeURIComponent(round)}`, { cache: 'no-store', headers: { 'X-Role': 'host' } })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (!data || data.round !== buzzRound) return;
@@ -560,6 +537,27 @@
   }
 
   /* ---------- Модалка вопроса ---------- */
+  function renderAwardTeams() {
+    if (!awardTeams || !currentQuestion) return;
+    const value = currentQuestion.value;
+    awardTeams.innerHTML = '';
+    state.teams.forEach((team, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'award-btn';
+      btn.innerHTML = `${escapeHtml(team.name)} <small>+${value} → ${team.score + value}</small>`;
+      btn.addEventListener('click', () => {
+        markCurrentOpened();
+        state.teams[i].score += value;
+        saveState();
+        renderTeams();
+        syncScores();
+        closeModal();
+      });
+      awardTeams.append(btn);
+    });
+  }
+
   function openQuestion(round, cat, value) {
     const item = cat.questions[value];
     if (!hasQuestion(item)) return;
@@ -598,22 +596,7 @@
       startBuzzSync(buzzRound);
     }
 
-    awardTeams.innerHTML = '';
-    state.teams.forEach((team, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'award-btn';
-      btn.innerHTML = `${escapeHtml(team.name)} <small>+${value} → ${team.score + value}</small>`;
-      btn.addEventListener('click', () => {
-        markCurrentOpened();
-        state.teams[i].score += value;
-        saveState();
-        renderTeams();
-        syncScores();
-        closeModal();
-      });
-      awardTeams.append(btn);
-    });
+    renderAwardTeams();
 
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
@@ -706,10 +689,14 @@
     }
     const isLast = state.currentRound >= content.rounds.length - 1;
     if (isLast) {
-      state = defaultState();
-      saveState();
+      state = {
+        teams: state.teams.map((t) => ({ ...t, score: 0 })),
+        opened: [],
+        currentRound: 0,
+      };
       hideBreakScreen();
       renderAll();
+      syncScores();
       return;
     }
     state.currentRound += 1;
@@ -724,12 +711,18 @@
     showBreakScreen('manual');
   });
 
-  resetBtn.addEventListener('click', () => {
+  resetBtn.addEventListener('click', async () => {
     if (!confirm('Сбросить счёт, открытые вопросы и вернуться к раунду 1?')) return;
     closeModal();
     hideBreakScreen();
-    state = defaultState();
-    saveState();
+    try {
+      await fetch('/api/admin/reset', { method: 'POST', headers: adminHeaders(), body: '{}' });
+    } catch (e) { /* ignore */ }
+    state = {
+      teams: state.teams.map((t) => ({ ...t, score: 0 })),
+      opened: [],
+      currentRound: 0,
+    };
     renderAll();
     syncScores();
   });
@@ -851,6 +844,7 @@
       <div class="admin-cats">
         ${round.categories.map((cat, ci) => renderAdminCategory(cat, ci)).join('')}
       </div>
+      ${round.categories.length ? '' : '<p class="admin-note">Тем пока нет — нажми «+ Добавить тему» и заполни вопросы и ответы.</p>'}
       <button class="btn btn-ghost admin-add-cat" type="button" data-action="add-cat">+ Добавить тему</button>
     `;
   }
@@ -1093,23 +1087,24 @@
   function renderAdminPlayers() {
     if (!adminPlayers) return;
     adminPlayers.innerHTML = '';
-    content.participants.forEach((p, i) => {
+    if (!state.teams.length) {
+      const empty = document.createElement('p');
+      empty.className = 'admin-note';
+      empty.textContent = 'Игроков пока нет — они появятся здесь, как только войдут по ссылке.';
+      adminPlayers.append(empty);
+      return;
+    }
+    state.teams.forEach((team, i) => {
       const row = document.createElement('label');
       row.className = 'admin-player-row';
       const num = document.createElement('span');
       num.className = 'admin-player-num';
       num.textContent = String(i + 1);
       const input = document.createElement('input');
-      input.value = p.name;
-      input.addEventListener('input', () => {
-        const name = input.value.trim() || `Игрок ${i + 1}`;
-        p.name = name;
-        const team = state.teams.find((t) => t.id === p.id);
-        if (team) team.name = name;
-        saveAll();
-        renderTeams();
-        if (modal.classList.contains('open')) renderBuzzButtons();
-      });
+      input.value = team.name;
+      input.readOnly = true;
+      input.tabIndex = -1;
+      input.title = team.name;
       row.append(num, input);
       adminPlayers.append(row);
     });
@@ -1144,11 +1139,8 @@
         const parsed = JSON.parse(String(reader.result));
         content = normalizeContent(parsed);
         if (state.currentRound >= content.rounds.length) state.currentRound = 0;
-        content.participants.forEach((p, i) => {
-          const team = state.teams.find((t) => t.id === p.id) || state.teams[i];
-          if (team) { team.id = p.id; team.name = p.name; }
-        });
-        saveAll();
+        state.opened = [];
+        saveContentNow();
         adminRoundIndex = 0;
         renderAdmin();
         renderAll();
@@ -1162,17 +1154,227 @@
   });
 
   resetContentBtn.addEventListener('click', () => {
-    if (!confirm('Сбросить все вопросы и раунды к стандартным? Ваши изменения в админке пропадут.')) return;
-    content = normalizeContent(clone(QUIZ_DEFAULT));
-    // сохранить очки по id, если игроки совпали
-    syncTeamsWithParticipants();
-    if (state.currentRound >= content.rounds.length) state.currentRound = 0;
-    saveAll();
+    if (!confirm('Очистить все вопросы и раунды? Вопросы в этой комнате пропадут.')) return;
+    content = blankContent();
+    state.opened = [];
+    state.currentRound = 0;
+    saveContentNow();
     adminRoundIndex = 0;
     renderAdmin();
     renderAll();
-    adminMessage('Вопросы сброшены к стандартным');
+    adminMessage('Вопросы очищены');
   });
+
+  /* ---------- Комната, ссылка, PIN ---------- */
+  function hasAnyQuestions() {
+    return (content.rounds || []).some((r) => activeCells(r).length > 0);
+  }
+
+  function showToast(text) {
+    if (!toast) return;
+    toast.textContent = text;
+    toast.hidden = false;
+    requestAnimationFrame(() => toast.classList.add('show'));
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      toastHideTimer = setTimeout(() => { toast.hidden = true; }, 220);
+    }, 2200);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* fallback */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function copyRoomLink(withToast = true) {
+    if (!serverRoom || !serverRoom.link) return false;
+    const ok = await copyText(serverRoom.link);
+    if (withToast) showToast(ok ? 'Ссылка скопирована' : 'Не удалось скопировать — скопируй вручную');
+    return ok;
+  }
+
+  function renderRoomBar() {
+    if (!serverRoom || !roomBar) return;
+    roomBar.hidden = false;
+    roomCode.textContent = serverRoom.code || '—';
+    const isOpen = serverRoom.status === 'open';
+    roomStatus.textContent = isOpen ? 'Открыта' : 'Настройка';
+    roomStatus.classList.toggle('open', isOpen);
+    openGameBtn.hidden = isOpen;
+    if (adminOpenBtn) adminOpenBtn.textContent = isOpen ? 'Скопировать ссылку' : 'Открыть для игроков';
+    roomLinkBox.hidden = !isOpen;
+    roomLink.textContent = serverRoom.link || '';
+    roomLink.title = serverRoom.link || '';
+    pinSettingsBtn.title = serverRoom.pinSet ? 'PIN задан — нажми, чтобы изменить' : 'PIN не задан';
+  }
+
+  function openPinModal(forOpen) {
+    if (!pinModal) return;
+    pinForOpen = Boolean(forOpen);
+    pinInput.value = '';
+    pinError.textContent = '';
+    pinNote.textContent = pinForOpen
+      ? 'Чтобы открыть игру для игроков, придумай PIN ведущего (4–6 цифр). Он нужен для входа в админку с другого устройства.'
+      : (serverRoom && serverRoom.pinSet
+        ? 'PIN уже задан. Введи новый PIN (4–6 цифр), чтобы изменить его.'
+        : 'PIN нужен, чтобы войти как ведущий с другого устройства. 4–6 цифр.');
+    pinModal.hidden = false;
+    pinModal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => { try { pinInput.focus(); } catch (e) { /* ignore */ } }, 50);
+  }
+
+  function closePinModal() {
+    if (!pinModal) return;
+    pinModal.hidden = true;
+    pinModal.setAttribute('aria-hidden', 'true');
+    pinForOpen = false;
+  }
+
+  async function savePin() {
+    pinError.textContent = '';
+    const pin = pinInput.value.trim();
+    if (!/^\d{4,6}$/.test(pin)) {
+      pinError.textContent = 'PIN — 4–6 цифр';
+      pinInput.focus();
+      return;
+    }
+    pinSaveBtn.disabled = true;
+    try {
+      const r = await fetch('/api/admin/pin', {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ pin }),
+      });
+      let data = {};
+      try { data = await r.json(); } catch (e) { /* ignore */ }
+      if (r.status === 401) { location.href = '/'; return; }
+      if (!r.ok) {
+        pinError.textContent = data.error || 'Не получилось сохранить PIN';
+        return;
+      }
+      if (serverRoom) serverRoom.pinSet = true;
+      renderRoomBar();
+      const shouldOpen = pinForOpen;
+      closePinModal();
+      if (shouldOpen) await openRoomForPlayers();
+      else showToast('PIN сохранён');
+    } catch (e) {
+      pinError.textContent = 'Сервер недоступен';
+    } finally {
+      pinSaveBtn.disabled = false;
+    }
+  }
+
+  async function openRoomForPlayers() {
+    if (!isHttp || !serverRoom) return;
+    if (!hasAnyQuestions()) {
+      showToast('Сначала добавь хотя бы один вопрос');
+      openAdmin();
+      return;
+    }
+    if (!serverRoom.pinSet) {
+      openPinModal(true);
+      return;
+    }
+    await saveContentNow();
+    try {
+      const r = await fetch('/api/admin/open', { method: 'POST', headers: adminHeaders(), body: '{}' });
+      let data = {};
+      try { data = await r.json(); } catch (e) { /* ignore */ }
+      if (r.status === 401) { location.href = '/'; return; }
+      if (!r.ok) {
+        if (r.status === 409) { openPinModal(true); return; }
+        showToast(data.error || 'Не получилось открыть игру');
+        return;
+      }
+      serverRoom = { ...serverRoom, ...data };
+      if (adminModal.classList.contains('open')) closeAdmin();
+      renderRoomBar();
+      await copyRoomLink(true);
+    } catch (e) {
+      showToast('Сервер недоступен');
+    }
+  }
+
+  async function createNewRoom() {
+    if (!confirm('Создать новую игру? Текущая комната останется на сервере, но вы перейдёте в новую пустую комнату.')) return;
+    await saveContentNow();
+    try {
+      const r = await fetch('/api/rooms', { method: 'POST', headers: adminHeaders(), body: '{}' });
+      if (!r.ok) throw new Error('bad status');
+    } catch (e) {
+      showToast('Не получилось создать новую игру');
+      return;
+    }
+    location.href = '/admin';
+  }
+
+  function startRoomPoll() {
+    if (roomPollTimer) clearInterval(roomPollTimer);
+    roomPollTimer = setInterval(async () => {
+      if (!isHttp || !serverRoom) return;
+      try {
+        const r = await fetch('/api/state', { cache: 'no-store', headers: { 'X-Role': 'host' } });
+        if (r.status === 401) { location.href = '/'; return; }
+        if (!r.ok) return;
+        const data = await r.json();
+        applyServerPlayers(data.players, data.scores);
+      } catch (e) { /* ignore */ }
+    }, 2000);
+  }
+
+  async function boot() {
+    if (!isHttp) { renderAll(); return; }
+    let room = null;
+    try {
+      const r = await fetch('/api/admin/room', { cache: 'no-store' });
+      if (r.status === 401) { location.href = '/'; return; }
+      if (!r.ok) throw new Error('bad status');
+      room = await r.json();
+    } catch (e) {
+      alert('Не удалось загрузить комнату');
+      return;
+    }
+    serverRoom = room;
+    content = normalizeContent(room.content);
+    const scores = room.scores || {};
+    const hostState = room.hostState || {};
+    const rounds = content.rounds;
+    state = {
+      teams: (room.players || []).map((p) => ({
+        id: String(p.id),
+        name: String(p.name || 'Игрок'),
+        score: Number(scores[p.id]) || 0,
+      })),
+      opened: Array.isArray(hostState.opened) ? hostState.opened.map(String) : [],
+      currentRound: Math.max(0, Math.min(rounds.length - 1, Number(hostState.currentRound) || 0)),
+    };
+    renderRoomBar();
+    renderAll();
+    startRoomPoll();
+    if (serverRoom.status === 'setup') openAdmin();
+    else if (isRoundComplete(currentRound())) showBreakScreen('roundComplete');
+  }
 
   /* ---------- Слушатели ---------- */
   if (verdict) {
@@ -1233,8 +1435,29 @@
   document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => setAdminTab(btn.dataset.tab));
   });
+  if (openGameBtn) openGameBtn.addEventListener('click', openRoomForPlayers);
+  if (adminOpenBtn) adminOpenBtn.addEventListener('click', () => {
+    if (serverRoom && serverRoom.status === 'open') copyRoomLink(true);
+    else {
+      if (adminModal.classList.contains('open')) closeAdmin();
+      openRoomForPlayers();
+    }
+  });
+  if (copyLinkBtn) copyLinkBtn.addEventListener('click', () => copyRoomLink(true));
+  if (pinSettingsBtn) pinSettingsBtn.addEventListener('click', () => openPinModal(false));
+  if (newGameBtn) newGameBtn.addEventListener('click', createNewRoom);
+  if (pinSaveBtn) pinSaveBtn.addEventListener('click', savePin);
+  if (pinCancelBtn) pinCancelBtn.addEventListener('click', closePinModal);
+  if (pinClose) pinClose.addEventListener('click', closePinModal);
+  if (pinModal) pinModal.addEventListener('click', (e) => { if (e.target.dataset.pinClose) closePinModal(); });
+  if (pinInput) pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') savePin(); });
+  window.addEventListener('pagehide', () => { if (serverRoom && isHttp) saveContentNow(); });
 
   document.addEventListener('keydown', (e) => {
+    if (pinModal && !pinModal.hidden) {
+      if (e.key === 'Escape') closePinModal();
+      return;
+    }
     if (adminModal.classList.contains('open')) {
       if (e.key === 'Escape') closeAdmin();
       return;
@@ -1257,12 +1480,5 @@
   });
 
   /* ---------- Старт ---------- */
-  if (linksBtn && isHttp) linksBtn.hidden = false;
-  ensureAdminKey().then(() => {
-    renderAll();
-    if (isRoundComplete(currentRound())) showBreakScreen('roundComplete');
-    if (isHttp) {
-      setInterval(() => { syncBoard(); syncScores(); }, 5000);
-    }
-  });
+  boot();
 })();

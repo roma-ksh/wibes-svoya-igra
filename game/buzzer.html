@@ -39,7 +39,7 @@
       background: rgba(189,229,197,.08);
       color: #bde5c5; font-size: 13px; font-weight: 600;
     }
-    .me-pill b { font-family: "Space Grotesk", sans-serif; font-size: 15px; }
+    .me-pill b { font-family: "Space Grotesk", sans-serif; font-size: 15px; max-width: min(58vw, 520px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
 
     /* Счёт игроков — как в админке */
     .scoreboard {
@@ -61,7 +61,7 @@
     .team.me { border-color: rgba(189,229,197,.55); background: rgba(189,229,197,.09); box-shadow: 0 0 0 1px rgba(189,229,197,.16); }
     .team-color { width: 4px; align-self: stretch; border-radius: 99px; background: var(--team-color, #bde5c5); }
     .team-main { flex: 1; min-width: 0; }
-    .team-name { font-size: 14px; font-weight: 600; color: #f4f6f4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-name { font-size: 14px; font-weight: 600; color: #f4f6f4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
     .team-score { font-family: "Space Grotesk", sans-serif; font-size: 28px; line-height: 1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
     .team.me .team-name { color: #bde5c5; }
     .team.negative .team-score { color: #ff9aa9; }
@@ -303,7 +303,7 @@
     }
     .break-row.lead { border-color: rgba(189, 229, 197, 0.38); background: rgba(189, 229, 197, 0.08); }
     .break-place { width: 22px; color: #8d9892; font-family: "Space Grotesk", sans-serif; }
-    .break-name { flex: 1; font-weight: 600; }
+    .break-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
     .break-score { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 600; color: #bde5c5; }
     .break-wait { color: #8d9892; font-size: 12px; letter-spacing: 0.04em; }
   </style>
@@ -363,15 +363,6 @@
   <script>
     (() => {
       const COLORS = ['#bde5c5', '#00c3d0', '#ffcc00', '#ff2d55', '#34c759', '#a78bfa', '#ff9f43'];
-      const PLAYER_KEY = 'wibes-player-token';
-      let playerToken = '';
-      try { playerToken = (localStorage.getItem(PLAYER_KEY) || '').trim(); } catch (e) {}
-      const queryToken = (new URLSearchParams(location.search).get('token') || '').trim();
-      if (queryToken) {
-        playerToken = queryToken;
-        try { localStorage.setItem(PLAYER_KEY, playerToken); } catch (e) {}
-        try { history.replaceState({}, '', '/play'); } catch (e) {}
-      }
 
       const $ = (id) => document.getElementById(id);
       const meName = $('meName'), meScore = $('meScore');
@@ -557,10 +548,9 @@
       };
 
       const poll = () => {
-        fetch('/api/state', { headers: { 'X-Player-Token': playerToken } })
+        fetch('/api/state', { cache: 'no-store', headers: { 'X-Role': 'player' } })
           .then((r) => {
             if (r.status === 401) {
-              try { localStorage.removeItem(PLAYER_KEY); } catch (e) {}
               location.href = '/';
               return null;
             }
@@ -575,11 +565,9 @@
       };
 
       const init = async () => {
-        if (!playerToken) { location.href = '/'; return; }
         try {
-          const r = await fetch('/api/me', { headers: { 'X-Player-Token': playerToken } });
+          const r = await fetch('/api/me', { cache: 'no-store' });
           if (!r.ok) {
-            try { localStorage.removeItem(PLAYER_KEY); } catch (e) {}
             location.href = '/';
             return;
           }
@@ -600,7 +588,7 @@
         try {
           const r = await fetch('/api/buzz', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Player-Token': playerToken },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ round: state.round }),
           });
           if (r.ok) state = await r.json();

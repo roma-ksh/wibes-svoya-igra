@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <meta name="theme-color" content="#050606">
-  <title>Вход в игру · Своя игра</title>
+  <title>Своя игра · Wibes QA Regress 2026</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
     body {
       min-height: 100svh;
-      background: #050606 url("bg.svg") center / cover fixed no-repeat;
+      background: #050606 url("/bg.svg") center / cover fixed no-repeat;
       color: #f4f6f4;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       padding: 26px 18px 40px;
@@ -19,9 +19,16 @@
     .wrap { max-width: 460px; margin: 0 auto; }
     .brand { display: flex; align-items: center; gap: 9px; margin-bottom: 34px; }
     .brand-logo { height: 30px; width: auto; display: block; }
-    h1 { font-family: "Space Grotesk", "Inter", sans-serif; font-size: clamp(36px, 9vw, 52px); line-height: .98; letter-spacing: -.05em; font-weight: 600; margin: 0 0 12px; }
+    h1 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: clamp(34px, 8vw, 48px);
+      line-height: .98;
+      letter-spacing: -.05em;
+      font-weight: 600;
+      margin: 0 0 12px;
+    }
     p { color: #b6c1bb; font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
-    .login-card {
+    .card {
       border-radius: 22px;
       border: 1px solid rgba(255,255,255,.1);
       background: rgba(14,18,17,.82);
@@ -57,81 +64,293 @@
       font-weight: 700;
       cursor: pointer;
       transition: transform .08s, opacity .2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
     }
     .btn:active { transform: scale(.985); }
     .btn:disabled { opacity: .5; cursor: default; }
+    .btn-ghost {
+      background: transparent;
+      color: #bde5c5;
+      border-color: rgba(189,229,197,.3);
+      font-size: 15px;
+      height: 46px;
+      margin-top: 10px;
+    }
+    .btn-hero { height: 64px; font-size: 22px; margin-top: 0; }
     .error { min-height: 20px; margin-top: 10px; color: #ff8a9b; font-size: 13px; text-align: center; }
     .note { margin-top: 22px; color: #69736d; font-size: 12px; line-height: 1.5; }
+    .view[hidden] { display: none; }
+    .center-card { text-align: left; }
+    .spinner {
+      width: 22px;
+      height: 22px;
+      margin: 0 0 16px;
+      border-radius: 50%;
+      border: 3px solid rgba(189,229,197,.2);
+      border-top-color: #bde5c5;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .kicker { display: inline-block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #bde5c5; margin-bottom: 10px; }
+    .back-link {
+      background: none; border: none; padding: 0; margin-top: 16px;
+      color: #8d9892; font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .back-link:hover { color: #bde5c5; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="brand"><img class="brand-logo" src="logo.svg" alt="wibes"></div>
-    <h1>Вход в игру</h1>
-    <p>Введи свой токен. Игрок попадёт на страницу с доской, вопросом и кнопкой «ОТВЕТ». Ведущий вводит свой токен — и попадает в админку.</p>
+    <div class="brand"><img class="brand-logo" src="/logo.svg" alt="wibes"></div>
 
-    <div class="login-card">
-      <label for="tokenInput">Токен</label>
-      <input id="tokenInput" type="text" placeholder="например, lesha-a1b2c3" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
-      <button class="btn" id="loginBtn" type="button">Войти</button>
-      <div class="error" id="error"></div>
-    </div>
+    <!-- Лендинг: создание новой игры -->
+    <section class="view" id="viewLanding" hidden>
+      <button class="btn btn-hero" id="createRoomBtn" type="button">Начать игру</button>
+      <div class="error" id="landingError"></div>
+    </section>
 
-    <div class="note">Токен личный — не пересылай его другим. Если токен потерялся, попроси у ведущего новый.</div>
+    <!-- Комната: настройка / вход по имени / PIN ведущего -->
+    <section class="view" id="viewRoom" hidden>
+      <div class="card center-card">
+        <div id="roomSetup">
+          <div class="spinner" aria-hidden="true"></div>
+          <span class="kicker">Комната</span>
+          <h1>Настраиваем игру</h1>
+          <p>Ведущий готовит вопросы — страница откроется сама, когда игра будет готова.</p>
+          <button class="btn btn-ghost" id="setupHostBtn" type="button">Я ведущий</button>
+        </div>
+
+        <div id="roomJoin" hidden>
+          <h1>Вход в игру</h1>
+          <label for="nameInput">Имя</label>
+          <input id="nameInput" type="text" placeholder="Введите имя" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="btn" id="joinBtn" type="button">Войти</button>
+          <div class="error" id="joinError"></div>
+          <button class="btn btn-ghost" id="joinHostBtn" type="button">Я ведущий</button>
+        </div>
+
+        <div id="roomHost" hidden>
+          <span class="kicker">Ведущий</span>
+          <h1>Вход для ведущего</h1>
+          <label for="pinInput">PIN</label>
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="4–6 цифр">
+          <button class="btn" id="pinSubmitBtn" type="button">Войти</button>
+          <div class="error" id="pinError"></div>
+          <button class="back-link" id="pinBackBtn" type="button">← Назад</button>
+        </div>
+
+        <div id="roomNotFound" hidden>
+          <h1>Комната не найдена</h1>
+          <p>Проверь ссылку или попроси новую у ведущего.</p>
+          <a class="btn btn-ghost" href="/">На главную</a>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
     (() => {
-      const input = document.getElementById('tokenInput');
-      const btn = document.getElementById('loginBtn');
-      const errorEl = document.getElementById('error');
-      const KEY = 'wibes-player-token';
+      const OLD_CONTENT_KEY = 'wibes-quiz-content-v1';
+      const OLD_MIGRATED_KEY = 'wibes-old-content-migrated-v2';
 
-      const go = () => { location.href = '/play'; };
+      const $ = (id) => document.getElementById(id);
+      const viewLanding = $('viewLanding');
+      const viewRoom = $('viewRoom');
+      const roomSetup = $('roomSetup');
+      const roomJoin = $('roomJoin');
+      const roomHost = $('roomHost');
+      const roomNotFound = $('roomNotFound');
+      const createRoomBtn = $('createRoomBtn');
+      const landingError = $('landingError');
+      const nameInput = $('nameInput');
+      const joinBtn = $('joinBtn');
+      const joinError = $('joinError');
+      const pinInput = $('pinInput');
+      const pinSubmitBtn = $('pinSubmitBtn');
+      const pinError = $('pinError');
 
-      const checkSaved = async () => {
-        const saved = (localStorage.getItem(KEY) || '').trim();
-        if (!saved) return;
+      const roomMatch = location.pathname.match(/^\/r\/([A-Za-z0-9_-]+)\/?$/);
+      const roomCode = roomMatch ? roomMatch[1] : '';
+      let currentRoomStatus = null;
+      let setupTimer = null;
+      let previousView = 'setup';
+
+      function showOnly(el) {
+        [roomSetup, roomJoin, roomHost, roomNotFound].forEach((node) => { node.hidden = node !== el; });
+      }
+
+      async function postJson(url, body) {
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body || {}),
+        });
+        let data = {};
+        try { data = await r.json(); } catch (e) {}
+        return { ok: r.ok, status: r.status, data };
+      }
+
+      /* ---------- Лендинг ---------- */
+      function readOldContent() {
         try {
-          const r = await fetch('/api/me', { headers: { 'X-Player-Token': saved } });
-          if (r.ok) go();
-        } catch (e) {}
-      };
-
-      const login = async () => {
-        const token = input.value.trim();
-        if (!token) { errorEl.textContent = 'Введи токен'; input.focus(); return; }
-        btn.disabled = true;
-        errorEl.textContent = '';
-        try {
-          const r = await fetch('/api/auth', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token }),
-          });
-          const data = await r.json();
-          if (!r.ok || !data.ok) {
-            errorEl.textContent = data.error || 'Неверный токен';
-            btn.disabled = false;
-            input.select();
-            return;
-          }
-          if (data.role === 'admin') {
-            try { localStorage.setItem('wibes-admin-key', token); } catch (e) {}
-            location.href = '/admin';
-            return;
-          }
-          localStorage.setItem(KEY, token);
-          go();
+          const raw = localStorage.getItem(OLD_CONTENT_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.rounds) || !parsed.rounds.length) return null;
+          return parsed;
         } catch (e) {
-          errorEl.textContent = 'Сервер недоступен. Попробуй ещё раз.';
-          btn.disabled = false;
+          return null;
         }
-      };
+      }
 
-      btn.addEventListener('click', login);
-      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
-      checkSaved();
+      async function createRoom() {
+        landingError.textContent = '';
+        createRoomBtn.disabled = true;
+        let content = null;
+        const old = readOldContent();
+        if (old && !localStorage.getItem(OLD_MIGRATED_KEY)) {
+          if (confirm('Найдены вопросы из прошлой игры. Перенести их в новую комнату?')) {
+            content = { title: old.title || 'Своя игра', rounds: old.rounds };
+          }
+        }
+        const res = await postJson('/api/rooms', content ? { content } : {});
+        createRoomBtn.disabled = false;
+        if (!res.ok) {
+          landingError.textContent = res.data.error || 'Не получилось создать игру';
+          return;
+        }
+        if (content) {
+          try { localStorage.setItem(OLD_MIGRATED_KEY, '1'); } catch (e) {}
+        }
+        location.href = '/admin';
+      }
+
+      if (!roomCode) {
+        viewLanding.hidden = false;
+        createRoomBtn.addEventListener('click', createRoom);
+        return;
+      }
+
+      /* ---------- Комната ---------- */
+      viewRoom.hidden = false;
+
+      function showSetup() {
+        previousView = 'setup';
+        showOnly(roomSetup);
+      }
+
+      function showJoin() {
+        previousView = 'join';
+        showOnly(roomJoin);
+        setTimeout(() => { try { nameInput.focus(); } catch (e) {} }, 50);
+      }
+
+      function showHost() {
+        previousView = currentRoomStatus === 'open' ? 'join' : 'setup';
+        showOnly(roomHost);
+        pinInput.value = '';
+        pinError.textContent = '';
+        setTimeout(() => { try { pinInput.focus(); } catch (e) {} }, 50);
+      }
+
+      function showNotFound() {
+        stopSetupPoll();
+        showOnly(roomNotFound);
+      }
+
+      function stopSetupPoll() {
+        if (setupTimer) {
+          clearInterval(setupTimer);
+          setupTimer = null;
+        }
+      }
+
+      function startSetupPoll() {
+        if (setupTimer) return;
+        setupTimer = setInterval(loadRoom, 1800);
+      }
+
+      async function loadRoom() {
+        try {
+          const r = await fetch(`/api/room/${encodeURIComponent(roomCode)}`, { cache: 'no-store' });
+          if (r.status === 404) {
+            currentRoomStatus = null;
+            showNotFound();
+            return;
+          }
+          if (!r.ok) return;
+          const data = await r.json();
+          currentRoomStatus = data.status;
+          if (data.status === 'open') {
+            stopSetupPoll();
+            if (roomJoin.hidden && !roomSetup.hidden) showJoin();
+          } else {
+            if (!roomHost.hidden) return;
+            showSetup();
+            startSetupPoll();
+          }
+        } catch (e) {
+          // сеть моргнула — попробуем ещё раз
+        }
+      }
+
+      async function joinRoom() {
+        joinError.textContent = '';
+        const name = nameInput.value.trim();
+        if (!name) {
+          joinError.textContent = 'Введи имя';
+          nameInput.focus();
+          return;
+        }
+        joinBtn.disabled = true;
+        const res = await postJson(`/api/room/${encodeURIComponent(roomCode)}/join`, { name });
+        joinBtn.disabled = false;
+        if (!res.ok) {
+          joinError.textContent = res.data.error || 'Не получилось войти';
+          if (res.status === 409) loadRoom();
+          return;
+        }
+        location.href = '/play';
+      }
+
+      async function hostLogin() {
+        pinError.textContent = '';
+        const pin = pinInput.value.trim();
+        if (!pin) {
+          pinError.textContent = 'Введи PIN';
+          pinInput.focus();
+          return;
+        }
+        pinSubmitBtn.disabled = true;
+        const res = await postJson(`/api/room/${encodeURIComponent(roomCode)}/host-login`, { pin });
+        pinSubmitBtn.disabled = false;
+        if (!res.ok) {
+          pinError.textContent = res.data.error || 'Неверный PIN';
+          pinInput.select();
+          return;
+        }
+        location.href = '/admin';
+      }
+
+      $('setupHostBtn').addEventListener('click', showHost);
+      $('joinHostBtn').addEventListener('click', showHost);
+      $('pinBackBtn').addEventListener('click', () => {
+        pinError.textContent = '';
+        if (currentRoomStatus === 'open') showJoin();
+        else {
+          showSetup();
+          startSetupPoll();
+        }
+      });
+      joinBtn.addEventListener('click', joinRoom);
+      nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
+      pinSubmitBtn.addEventListener('click', hostLogin);
+      pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') hostLogin(); });
+
+      loadRoom();
     })();
   </script>
 </body>
